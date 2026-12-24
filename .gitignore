@@ -1,0 +1,12 @@
+__pycache__/
+sessions/
+stat/
+outbox/
+warm/
+hud.json
+hud-settings.json
+model-cache.json
+*.log
+*.err
+*.exe
+snake/out/

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SnakeHUD: play with the snake</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0f121a;color:#e8e4da;font:13px Bahnschrift,"Segoe UI",system-ui,sans-serif}
+  canvas{display:block}
+  #hint{position:fixed;left:16px;bottom:14px;color:#8a93a3;user-select:none;transition:opacity .4s}
+  #hint b{color:#cfd6e2;font-weight:600}
+  #hint button{all:unset;cursor:pointer;color:#2ecce8;margin-left:10px}
+  #panel{position:fixed;right:24px;bottom:56px;width:390px;background:#17130f;border:1px solid #3a342c;border-radius:12px;box-shadow:0 12px 40px #0009;padding:14px 16px 10px;user-select:none;display:none}
+  #head{display:flex;justify-content:space-between;cursor:move;font-weight:600;padding-bottom:6px}
+  .row{display:flex;gap:10px;padding:7px 0;border-top:1px solid #262019;align-items:center}
+  .bar{width:3px;height:28px;border-radius:2px;background:#c4593a}
+  .row .name{flex:1;font-weight:600}.row .name small{display:block;font-weight:400;color:#8b8376}
+  .row .state{color:#ec9169;cursor:pointer}
+  .row.needs .bar{background:#f0b030}.row.needs .state{color:#f0b030}
+  .row.done .bar{background:#5e8f45}.row.done .state{color:#9ccb7e}
+  .set{display:flex;flex-wrap:wrap;gap:6px;padding:5px 0;align-items:center;border-top:1px solid #262019}
+  .set>span{width:52px;color:#8b8376}
+  .set button{all:unset;cursor:pointer;padding:3px 9px;border-radius:5px;border:1px solid transparent}
+  .set button:hover{background:#2a241d}
+  .set button[aria-pressed=true]{border-color:#e8e4da}
+  .set button:focus-visible{outline:2px solid #2ecce8}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  #tip{color:#8b8376;min-height:17px;padding-top:4px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="panel" role="dialog" aria-label="Snake panel">
+  <div id="head"><span id="count"></span><span style="color:#8b8376">drag me</span></div>
+  <div id="rows"></div>
+  <div id="sets"></div>
+  <div id="tip"></div>
+</div>
+
+<div id="hint"><b>Ctrl+Shift+H</b> panel · <b>1 2 3</b> session needs you · <b>D</b> all done · <b>F</b> full screen · <b>X</b> hide this line <button id="open">Open panel</button></div>
+
+<script>
+"use strict";
+// ---------- settings: every number and colour in one place ----------
+const CFG = {
+  sessions: ["CAD Engine", "BOM Sync", "Costing"],
+  length: 470, head: 26, half: 7,          // snake units at 100%
+  speed: 55, edgeSpeed: 75, boltSpeed: 900,
+  waves: 1.4, wiggle: 0.38,
+  notice: 70, rushSpeed: 650, rushReach: 150,
+  turn: 80,                                // px, tightest ordinary turn
+  needs: "#dd9e22", needsInk: "#1d1208",
+};
+const KINDS = [
+  { key:"milk", name:"Milk", pattern:"rings", base:"#a9492b", ink:"#faefd6", head:"#2a201c", dark:"#1b1614", light:"#e6d3a8", eye:"#d9952f", jaw:[4.3,5.2,6.9,7.6,6.9,5.5,6,6.8,7] },
+  { key:"python", name:"Ball python", pattern:"blotches", base:"#5b3820", ink:"#fbefd4", head:"#3b2616", dark:"#24170e", light:"#c29c62", accent:"#a87c46", eye:"#7a5522", jaw:[3.9,5,6.8,7.8,7.4,5.8,6.4,7,7] },
+  { key:"rainbow", name:"Rainbow boa", pattern:"sheen", base:"#6c3a9c", ink:"#f6edff", head:"#3a2250", dark:"#1c1028", light:"#d3b2e6", accent:"#9a2f7e", eye:"#a58ac2", jaw:[3.9,5,6.8,7.8,7.4,5.8,6.4,7,7] },
+  { key:"albino", name:"Albino", pattern:"saddles", base:"#e9a79f", ink:"#3a0f14", head:"#f0d2b4", dark:"#c8746c", light:"#fbf0d8", accent:"#f7dfc4", eye:"#d01f33", jaw:[4.3,5.2,6.9,7.6,6.9,5.5,6,6.8,7] },
+  { key:"tron", name:"Tron", pattern:"edges", base:"#06343d", ink:"#f0ffff", head:"#062229", dark:"#031216", light:"#17bfcb", accent:"#20dce6", eye:"#3cf2fa", jaw:[4.3,5.2,6.9,7.6,6.9,5.5,6,6.8,7] },
+  { key:"viper", name:"Blue viper", pattern:"viper", base:"#14a6c6", ink:"#ffffff", head:"#1593ba", dark:"#0e6b99", light:"#86cfe0", accent:"#c4ecf3", eye:"#d5e0e4", slit:true, jaw:[2.4,4.4,7.6,9.6,9.2,4.2,4.8,6.6,7] },
+  { key:"real", name:"Real viper", pattern:"real", base:"#67bbbc", ink:"#04181a", head:"#62b5b7", dark:"#27595a", light:"#b9e8e6", accent:"#e9f0dc", eye:"#77714a", slit:true, jaw:[2.4,4.4,7.6,9.6,9.2,4.2,4.8,6.6,7] },
+];
+const HEAD_AT = [0,3,8,12.5,17,23,34,52,64];
+const TAIL = "#8c4a37", NODES = 32, STEP = 3;   // STEP: snake units per drawn slice
+
+// ---------- state ----------
+const $ = id => document.getElementById(id);
+const canvas = $("c"), g = canvas.getContext("2d");
+let W = 0, H = 0, dpr = 1;
+const set = { kind:"viper", size:1.5, names:1, move:"roam", motion:"wavy" };
+const states = CFG.sessions.map(() => "working");
+const head = { x:0, y:0, h:0, base:0 };    // base: where it is steering; h: base plus the wave
+let trail = [];                 // newest first: {x,y,d} with d = distance travelled
+let dist = 0, goal = 0, goalUntil = 0, boltUntil = 0, phase = 0, coil = null, corner = 0;
+const bend = Array.from({length:NODES}, () => ({x:0,y:0}));
+const mouse = { x:-1e4, y:-1e4, vx:0, vy:0, at:0 };
+let skin = null, headSprite = null;
+
+const rnd = (a,b) => a + Math.random()*(b-a);
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const mix = (a,b,t) => { const p=rgb(a), q=rgb(b); return `rgb(${p.map((v,i)=>Math.round(v+(q[i]-v)*t))})`; };
+const hash = (a,b) => { const s = Math.sin(a*127.1 + b*311.7)*43758.5453; return s - Math.floor(s); };
+const kind = () => KINDS.find(k => k.key === set.kind);
+const Z = () => set.size;
+const allDone = () => states.every(s => s === "done");
+
+// ---------- the skin: painted once onto a flat strip, then laid along the body ----------
+function halfAt(s){                       // half width of the body at s units from the snout
+  const L = CFG.length, t = s / L;
+  const neck = Math.min(1, Math.max(0, (s - CFG.head*0.7) / 50));
+  if (t < 0.55) return 5.2 + (CFG.half - 5.2 + (kind().pattern === "real" ? 0.4 : 0)) * neck;
+  const u = (t - 0.55) / 0.45;
+  return Math.max(0.35, CFG.half * (1 - Math.pow(u, 1.5)));
+}
+function paintSkin(){
+  const k = kind(), r = Math.max(2, Math.ceil(set.size * dpr * 1.2)), L = CFG.length, HW = 10;
+  const c = document.createElement("canvas");
+  c.width = L*r; c.height = HW*2*r;
+  const p = c.getContext("2d");
+  p.scale(r, r); p.translate(0, HW);
+  p.beginPath();
+  for (let s = 0; s <= L; s += 3) p.lineTo(s, -halfAt(s));
+  for (let s = L; s >= 0; s -= 3) p.lineTo(s, halfAt(s));
+  p.closePath(); p.save(); p.clip();
+  p.fillStyle = k.base; p.fillRect(0,-HW,L,HW*2);
+  const bandLen = (L*0.80 - 40) / states.length;
+  const bandOf = i => [40 + i*bandLen, 40 + (i+1)*bandLen];
+
+  if (k.pattern === "rings") for (let s = 44; s < L; s += 30){
+    p.fillStyle = k.light; p.fillRect(s,-HW,7,HW*2); p.fillStyle = k.dark; p.fillRect(s-3,-HW,3,HW*2); p.fillRect(s+7,-HW,3,HW*2);
+  }
+  if (k.pattern === "blotches") for (let s = 34, i = 0; s < L; s += 17, i++){
+    const y = (hash(i,1)-0.5)*9, rx = 7 + hash(i,2)*5;
+    p.fillStyle = k.dark; p.beginPath(); p.ellipse(s,y,rx+1.4,6.4,0,0,7); p.fill();
+    p.fillStyle = k.accent; p.beginPath(); p.ellipse(s,y,rx,5,0,0,7); p.fill();
+    p.fillStyle = k.dark; p.beginPath(); p.ellipse(s,y,2,1.8,0,0,7); p.fill();
+  }
+  if (k.pattern === "sheen") for (let s = 0; s < L; s += 4){
+    p.fillStyle = `hsla(${(s*1.4)%360},70%,55%,.30)`; p.fillRect(s,-HW,4.2,HW*2);
+    if (s % 44 === 0){ p.strokeStyle = k.dark; p.lineWidth = 1.6; p.beginPath(); p.ellipse(s,0,9,4.5,0,0,7); p.stroke(); }
+  }
+  if (k.pattern === "saddles") for (let s = 40; s < L; s += 34){
+    p.fillStyle = k.light; p.beginPath(); p.ellipse(s,0,11,7.6,0,0,7); p.fill();
+    p.strokeStyle = k.dark; p.lineWidth = 1.2; p.stroke();
+  }
+  if (k.pattern === "edges") for (let s = 30; s < L; s += 26){
+    p.strokeStyle = k.accent; p.lineWidth = 0.9; p.beginPath(); p.moveTo(s,-HW); p.lineTo(s+7,0); p.lineTo(s,HW); p.stroke();
+  }
+  if (k.pattern === "viper") for (let s = 34; s < L*0.83; s += 26){
+    p.fillStyle = k.light; p.beginPath(); p.moveTo(s,-HW); p.lineTo(s+8,0); p.lineTo(s,HW); p.lineTo(s+4,HW); p.lineTo(s+12,0); p.lineTo(s+4,-HW); p.fill();
+  }
+  if (k.pattern === "real"){ p.fillStyle = k.accent; p.fillRect(0,4.6,L,HW); p.fillRect(0,-HW,L,HW-4.6); }
+
+  // sessions: amber when one needs you (the other snakes also show done in green)
+  states.forEach((st,i) => {
+    const color = st === "needs" ? CFG.needs : st === "done" && k.key !== "viper" ? "#456f33" : null;
+    if (!color) return;
+    const [a,b] = bandOf(i);
+    p.globalAlpha = 0.93; p.fillStyle = color; p.fillRect(a,-HW,b-a,HW*2); p.globalAlpha = 1;
+  });
+
+  // tail colour of the vipers
+  if (k.slit){
+    const t = p.createLinearGradient(L*0.83,0,L*0.90,0);
+    t.addColorStop(0,"rgba(140,74,55,0)"); t.addColorStop(1,TAIL);
+    p.fillStyle = t; p.fillRect(L*0.83,-HW,L*0.17,HW*2);
+  }
+
+  // scales: offset rows, each with a shadowed rear edge and a lit keel
+  const sl = k.slit ? 4.8 : 3.6;
+  for (let col = 0; col < L/sl*1.6; col++) for (let row = -4; row <= 4; row++){
+    const x = col*sl*0.66 + (row&1)*sl*0.33, y = row*1.75, v = hash(col,row) - 0.5;
+    p.fillStyle = v > 0 ? `rgba(255,255,255,${v*0.16})` : `rgba(0,0,0,${-v*0.2})`;
+    p.beginPath(); p.moveTo(x-sl/2,y); p.lineTo(x,y-1.05); p.lineTo(x+sl/2,y); p.lineTo(x,y+1.05); p.fill();
+    p.strokeStyle = "rgba(0,0,0,.26)"; p.lineWidth = 0.35;
+    p.beginPath(); p.moveTo(x,y-1.05); p.lineTo(x+sl/2,y); p.lineTo(x,y+1.05); p.stroke();
+    if (k.slit){ p.strokeStyle = "rgba(255,255,255,.16)"; p.beginPath(); p.moveTo(x-sl*0.3,y); p.lineTo(x+sl*0.3,y); p.stroke(); }
+  }
+  // round the body: dark flanks, one soft highlight off centre
+  for (let s = 0; s < L; s += 2){
+    const h = halfAt(s), sh = p.createLinearGradient(0,-h,0,h);
+    sh.addColorStop(0,"rgba(0,0,0,.62)"); sh.addColorStop(0.2,"rgba(0,0,0,.14)"); sh.addColorStop(0.38,"rgba(255,255,255,.17)");
+    sh.addColorStop(0.62,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(0,0,0,.66)");
+    p.fillStyle = sh; p.fillRect(s,-h,2.05,h*2);
+  }
+  p.restore();
+  skin = { c, r, hw:HW };
+  paintHead(r);
+}
+function paintHead(r){
+  const k = kind(), c = document.createElement("canvas"), len = 34, hw = 11;
+  c.width = len*r; c.height = hw*2*r;
+  const p = c.getContext("2d"); p.scale(r,r); p.translate(1,hw);
+  const at = x => { let i = 1; while (i < HEAD_AT.length-1 && HEAD_AT[i] < x) i++;
+    const t = (x-HEAD_AT[i-1])/(HEAD_AT[i]-HEAD_AT[i-1]); return k.jaw[i-1] + (k.jaw[i]-k.jaw[i-1])*t; };
+  const outline = () => { p.beginPath(); p.moveTo(0,0);
+    for (let x = 0; x <= 30; x += 1) p.lineTo(x, -at(x));
+    for (let x = 30; x >= 0; x -= 1) p.lineTo(x, at(x));
+    p.closePath(); };
+  outline(); p.save(); p.clip();
+  p.fillStyle = k.head; p.fillRect(0,-hw,len,hw*2);
+  for (let i = 0; i < 150; i++){
+    const x = hash(i,3)*30, y = (hash(i,7)-0.5)*20;
+    p.fillStyle = hash(i,9) > 0.5 ? "rgba(255,255,255,.11)" : "rgba(0,0,0,.14)";
+    p.beginPath(); p.ellipse(x,y,1.2,0.8,0,0,7); p.fill();
+  }
+  const sh = p.createLinearGradient(0,-9,0,9);
+  sh.addColorStop(0,"rgba(0,0,0,.5)"); sh.addColorStop(0.4,"rgba(255,255,255,.16)"); sh.addColorStop(0.65,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(0,0,0,.55)");
+  p.fillStyle = sh; p.fillRect(0,-hw,len,hw*2);
+  p.restore();
+  for (const side of [-1,1]){
+    const ex = 10.5, ey = side*(at(10.5)-1.5);
+    p.fillStyle = "#08141a"; p.beginPath(); p.ellipse(ex,ey,2.5,1.6,0,0,7); p.fill();
+    p.fillStyle = k.eye; p.beginPath(); p.ellipse(ex,ey,1.8,1.15,0,0,7); p.fill();
+    p.fillStyle = "#050607"; p.beginPath(); p.ellipse(ex,ey,k.slit?0.35:0.9,k.slit?1.1:0.9,0,0,7); p.fill();
+    p.fillStyle = "#fff"; p.beginPath(); p.arc(ex-0.7,ey-0.4,0.32,0,7); p.fill();
+    p.fillStyle = "#06101488"; p.beginPath(); p.arc(2.6,side*1.6,0.45,0,7); p.fill();
+  }
+  headSprite = { c, r, hw, len };
+}
+
+// ---------- movement ----------
+function reset(){
+  head.x = W*0.62; head.y = H*0.55; head.h = head.base = 0; goal = 0; dist = 0; coil = null;
+  trail = [];
+  for (let d = 0; d <= CFG.length*3*1.2; d += 2) trail.push({ x:head.x-d, y:head.y, d:-d });
+}
+function steer(dt){
+  const z = Z(), done = allDone() || set.move === "coil";
+  const bolting = performance.now() < boltUntil;
+  let speed = bolting ? CFG.boltSpeed * Math.max(0.15, (boltUntil - performance.now())/900) : CFG.speed * Math.max(1, z*0.8);
+  let turn = bolting ? 110 : CFG.turn * z;
+  if (!done) coil = null;
+
+  if (done){
+    const R = 36 * z + 16, cx = W - R - 40, cy = H - R - 40;
+    if (!coil){
+      const tx = cx, ty = cy - R, dx = tx - head.x, dy = ty - head.y, d = Math.hypot(dx,dy);
+      // aim a little before the top of the circle so it arrives heading along it
+      goal = d > 2*R ? Math.atan2(dy, dx - R*1.2) : Math.atan2(dy, dx);
+      speed = Math.max(speed, Math.min(340, d)); turn = 46*z;
+      if (d < 16*z + 8) coil = { cx, cy, a:-Math.PI/2, r:R, left:CFG.length*z*0.98 };
+    }
+    if (coil){
+      const ds = Math.min(coil.left, 70*z*dt);
+      if (ds <= 0) return 0;
+      coil.left -= ds; coil.a += ds/coil.r;
+      coil.r = Math.max(15*z, coil.r - 15*z * ds/(2*Math.PI*coil.r));
+      const nx = coil.cx + Math.cos(coil.a)*coil.r, ny = coil.cy + Math.sin(coil.a)*coil.r;
+      const s = Math.hypot(nx-head.x, ny-head.y);
+      head.h = head.base = Math.atan2(ny-head.y, nx-head.x); head.x = nx; head.y = ny;
+      return s;
+    }
+  } else if (!bolting && set.move === "edge"){
+    const m = 34*z + 26, pts = [[W-m,m],[W-m,H-m],[m,H-m],[m,m]];
+    const [tx,ty] = pts[corner % 4];
+    if (Math.hypot(tx-head.x, ty-head.y) < turn*1.15) corner++;
+    goal = Math.atan2(ty-head.y, tx-head.x); speed = CFG.edgeSpeed * Math.max(1, z*0.8); turn = 56*z;
+  } else if (!bolting){
+    const m = Math.min(150*z, Math.min(W,H)*0.22);
+    if (head.x < m || head.x > W-m || head.y < m || head.y > H-m)
+      goal = Math.atan2(H/2-head.y, W/2-head.x) + Math.sin(dist/400)*0.6;
+    else if (performance.now() > goalUntil){ goal = head.h + rnd(-1.1,1.1); goalUntil = performance.now() + rnd(2500,5500); }
+  }
+
+  const ds = speed*dt, max = ds/turn;
+  head.base += Math.max(-max, Math.min(max, wrap(goal - head.base)));
+  head.h = head.base + (set.motion === "wavy" && !bolting ? CFG.wiggle * Math.sin(phase) : 0);
+  head.x += Math.cos(head.h)*ds; head.y += Math.sin(head.h)*ds;
+  head.x = Math.max(12, Math.min(W-12, head.x)); head.y = Math.max(12, Math.min(H-12, head.y));
+  return ds;
+}
+function update(dt){
+  const ds = steer(dt);
+  if (ds > 0.05){
+    dist += ds; trail.unshift({ x:head.x, y:head.y, d:dist });
+    const oldest = dist - CFG.length*3*1.3;
+    while (trail.length > 2 && trail[trail.length-1].d < oldest) trail.pop();
+  }
+  phase += ds * 2*Math.PI*CFG.waves / (CFG.length*Z());
+  bow(dt);
+}
+// where the path was, s px behind the head
+function along(s){
+  const want = dist - s;
+  let lo = 0, hi = trail.length-1;
+  while (hi - lo > 1){ const m = (lo+hi)>>1; trail[m].d > want ? lo = m : hi = m; }
+  const a = trail[lo], b = trail[hi], t = a.d === b.d ? 0 : Math.max(0, Math.min(1, (a.d-want)/(a.d-b.d)));
+  return { x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t };
+}
+// the body bows out of the pointer's way; the head stays where it is
+function bow(dt){
+  const z = Z(), reach = (CFG.notice + CFG.half) * z;
+  const push = bend.map((_,i) => {
+    if (i < 3 || coil) return {x:0,y:0};
+    const p = along(i/(NODES-1)*CFG.length*z), dx = p.x-mouse.x, dy = p.y-mouse.y, q = Math.hypot(dx,dy) || 1;
+    return q < reach ? { x:dx/q*(reach-q), y:dy/q*(reach-q) } : {x:0,y:0};
+  });
+  const k = Math.min(1, dt*7);
+  bend.forEach((b,i) => {
+    let x = 0, y = 0, n = 0;
+    for (let j = -4; j <= 4; j++){
+      const v = push[i+j]; if (!v) continue;
+      const w = 0.5 + 0.5*Math.cos(Math.PI*j/5); x += v.x*w; y += v.y*w; n += w;
+    }
+    b.x += (x/n*1.6 - b.x)*k; b.y += (y/n*1.6 - b.y)*k;
+  });
+}
+
+// ---------- drawing ----------
+function spine(){
+  const z = Z(), n = Math.floor(CFG.length/STEP), pts = [];
+  for (let i = 0; i <= n; i++){
+    const s = i*STEP, f = s/CFG.length*(NODES-1), j = Math.min(NODES-2, Math.floor(f)), t = f-j, p = along(s*z);
+    let x = p.x + bend[j].x + (bend[j+1].x-bend[j].x)*t, y = p.y + bend[j].y + (bend[j+1].y-bend[j].y)*t;
+    pts.push({x,y,s});
+  }
+  return pts;
+}
+function draw(){
+  const z = Z(), k = kind(), pts = spine();
+  g.setTransform(dpr,0,0,dpr,0,0);
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#0c0e14"); bg.addColorStop(1,"#181d28");
+  g.fillStyle = bg; g.fillRect(0,0,W,H);
+
+  // shadow
+  g.lineCap = "round"; g.strokeStyle = "rgba(0,0,0,.34)";
+  for (let i = 1; i < pts.length; i++){
+    g.lineWidth = halfAt(pts[i].s)*2*z; g.beginPath();
+    g.moveTo(pts[i-1].x+3*z, pts[i-1].y+5*z); g.lineTo(pts[i].x+3*z, pts[i].y+5*z); g.stroke();
+  }
+  // skin, tail first so the neck lies on top of its own coils
+  const from = Math.floor(CFG.head*0.6/STEP);
+  for (let i = pts.length-2; i >= from; i--){
+    const a = pts[i], b = pts[i+1], ang = Math.atan2(b.y-a.y, b.x-a.x), len = Math.hypot(b.x-a.x, b.y-a.y);
+    g.save(); g.translate(a.x,a.y); g.rotate(ang);
+    g.drawImage(skin.c, a.s*skin.r, 0, STEP*skin.r, skin.c.height, 0, -skin.hw*z, len + 1.2, skin.hw*2*z);
+    g.restore();
+  }
+  drawNames(pts, z, k);
+
+  const n = pts[5], ang = Math.atan2(n.y-pts[0].y, n.x-pts[0].x);   // head to neck
+  g.save(); g.translate(pts[0].x, pts[0].y); g.rotate(ang);
+  const t = performance.now()/1000 % 3.2;
+  if (t < 0.45 && !coil){
+    const o = Math.sin(t/0.45*Math.PI)*9, wig = Math.sin(t*40)*1.2;
+    g.strokeStyle = "#b3202a"; g.lineWidth = 1.1*z; g.beginPath();
+    g.moveTo(0,0); g.lineTo(-o*z, wig*z); g.lineTo(-(o+4)*z, (wig-2.6)*z); g.moveTo(-o*z, wig*z); g.lineTo(-(o+4)*z, (wig+2.6)*z); g.stroke();
+  }
+  g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 5*z; g.shadowOffsetY = 3*z;
+  g.drawImage(headSprite.c, -1*z, -headSprite.hw*z, headSprite.len*z, headSprite.hw*2*z);
+  g.restore();
+}
+// each name is written once as a whole word, then laid along the body in slices, so letter spacing stays true
+const labels = new Map();
+function labelImage(text, px, color, shadow){
+  const key = [text,px,color,shadow,dpr].join("|");
+  if (!labels.has(key)){
+    const c = document.createElement("canvas"), p = c.getContext("2d"), font = `600 ${px*dpr}px Bahnschrift, "Segoe UI", sans-serif`;
+    p.font = font; const w = p.measureText(text).width;
+    c.width = Math.ceil(w + 4*dpr); c.height = Math.ceil(px*1.6*dpr);
+    p.font = font; p.textBaseline = "middle"; p.fillStyle = color;
+    if (shadow){ p.shadowColor = "rgba(0,0,0,.6)"; p.shadowBlur = 3*dpr; }
+    p.fillText(text, 2*dpr, c.height/2);
+    labels.set(key, { c, w:c.width/dpr, h:c.height/dpr });
+  }
+  return labels.get(key);
+}
+function drawNames(pts, z, k){
+  if (coil) return;
+  const px = Math.round(9.4*set.names*z*2)/2, bandLen = (CFG.length*0.80 - 40)/states.length, room = (bandLen-6)*z;
+  const at = s => { const f = Math.max(0, Math.min(pts.length-1.001, s/z/STEP)), i = Math.floor(f), t = f-i;
+    return { x:pts[i].x+(pts[i+1].x-pts[i].x)*t, y:pts[i].y+(pts[i+1].y-pts[i].y)*t }; };
+  states.forEach((st,i) => {
+    const color = st === "needs" ? CFG.needsInk : k.ink, shadow = st !== "needs" && k.key !== "albino" && k.key !== "real";
+    let text = (st === "done" ? "\u2713 " : "") + CFG.sessions[i] + (st === "needs" ? " needs you" : "");
+    let img = labelImage(text, px, color, shadow);
+    if (img.w > room) img = labelImage(CFG.sessions[i], px, color, shadow);
+    if (img.w > room) return;
+    const mid = (40 + (i+0.5)*bandLen)*z, flip = at(mid + img.w/2).x < at(mid - img.w/2).x;   // keep it reading left to right
+    for (let x = 0; x < img.w; x += 3){
+      const c = flip ? mid + img.w/2 - x - 1.5 : mid - img.w/2 + x + 1.5;
+      const p = at(c), a = at(c - 7*z), b = at(c + 7*z);
+      const ang = Math.atan2(b.y-a.y, b.x-a.x) + (flip ? Math.PI : 0), sw = Math.min(3, img.w-x);
+      g.save(); g.translate(p.x,p.y); g.rotate(ang);
+      g.drawImage(img.c, x*dpr, 0, sw*dpr, img.c.height, -1.5, -img.h/2, sw + 0.7, img.h);
+      g.restore();
+    }
+  });
+}
+
+// ---------- panel ----------
+const SETS = [
+  ["Snake", "kind", KINDS.map(k => [k.key, `<i class="dot" style="background:${k.base}"></i>${k.name}`])],
+  ["Size", "size", [[0.75,"50%"],[1.1,"75%"],[1.5,"100%"],[2.2,"150%"],[2.9,"200%"]]],
+  ["Names", "names", [[0.8,"small"],[1,"normal"],[1.25,"big"]]],
+  ["Move", "move", [["roam","Roam"],["edge","Edges"],["coil","Coil"]], {roam:"Wanders the whole screen, dodging your pointer", edge:"Patrols the screen edges, clear of work", coil:"Curls up and rests in one corner"}],
+  ["Motion", "motion", [["wavy","Wavy"],["smooth","Smooth"]]],
+];
+function buildPanel(){
+  $("sets").innerHTML = "";
+  for (const [title,key,options,tips] of SETS){
+    const row = document.createElement("div"); row.className = "set"; row.innerHTML = `<span>${title}</span>`;
+    for (const [value,label] of options){
+      const b = document.createElement("button"); b.innerHTML = label; b.setAttribute("aria-pressed", set[key] === value);
+      b.onclick = () => { set[key] = value; if (key === "kind" || key === "size") paintSkin(); buildPanel(); };
+      if (tips){ b.onmouseenter = () => $("tip").textContent = tips[value]; b.onmouseleave = () => $("tip").textContent = ""; }
+      row.appendChild(b);
+    }
+    $("sets").appendChild(row);
+  }
+  showSessions();
+}
+function showSessions(){
+  const waiting = states.filter(s => s === "needs").length, working = states.filter(s => s === "working").length;
+  $("count").textContent = `${working} working, ${waiting} waiting for you`;
+  $("rows").innerHTML = "";
+  states.forEach((st,i) => {
+    const row = document.createElement("div"); row.className = "row " + st;
+    row.innerHTML = `<div class="bar"></div><div class="name">${CFG.sessions[i]}<small>demo session</small></div><div class="state">${st === "needs" ? "needs you" : st}</div>`;
+    row.onclick = () => { states[i] = st === "working" ? "needs" : st === "needs" ? "done" : "working"; changed(); };
+    $("rows").appendChild(row);
+  });
+}
+function changed(){ paintSkin(); showSessions(); }
+function togglePanel(){ const p = $("panel"); p.style.display = p.style.display === "block" ? "none" : "block"; }
+
+// ---------- input ----------
+addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && e.code === "KeyH"){ e.preventDefault(); togglePanel(); return; }
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const i = ["1","2","3"].indexOf(e.key);
+  if (i >= 0){ states[i] = states[i] === "needs" ? "working" : "needs"; changed(); }
+  else if (e.code === "KeyD"){ states.fill(allDone() ? "working" : "done"); changed(); }
+  else if (e.code === "KeyH") togglePanel();
+  else if (e.code === "KeyX") $("hint").style.opacity = $("hint").style.opacity === "0" ? 1 : 0;
+  else if (e.code === "KeyF") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(err => { console.error(err); alert("Full screen failed: " + err.message); });
+});
+$("open").onclick = togglePanel;
+addEventListener("pointermove", e => {
+  const now = performance.now(), dt = Math.max(8, now - mouse.at)/1000;
+  mouse.vx = (e.clientX-mouse.x)/dt; mouse.vy = (e.clientY-mouse.y)/dt;
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = now;
+  // rushed at the head: it bolts away
+  const dx = head.x - mouse.x, dy = head.y - mouse.y, q = Math.hypot(dx,dy);
+  if (e.target === canvas && !coil && now > boltUntil + 500 && q < CFG.rushReach && Math.hypot(mouse.vx,mouse.vy) > CFG.rushSpeed && mouse.vx*dx + mouse.vy*dy > 0){
+    let away = Math.atan2(dy,dx);
+    const ax = head.x + Math.cos(away)*260, ay = head.y + Math.sin(away)*260;
+    if (ax < 60 || ax > W-60 || ay < 60 || ay > H-60) away = Math.atan2(H/2-head.y, W/2-head.x);
+    goal = away; boltUntil = now + 900; goalUntil = now + 2500;
+  }
+});
+addEventListener("pointerout", e => { if (!e.relatedTarget) mouse.x = mouse.y = -1e4; });
+$("head").addEventListener("pointerdown", e => {
+  const p = $("panel"), r = p.getBoundingClientRect(), ox = e.clientX-r.left, oy = e.clientY-r.top;
+  const move = m => { p.style.left = Math.max(0, Math.min(W-r.width, m.clientX-ox))+"px"; p.style.top = Math.max(0, Math.min(H-r.height, m.clientY-oy))+"px"; p.style.right = p.style.bottom = "auto"; };
+  const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up);
+});
+
+// ---------- run ----------
+function resize(){
+  dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  canvas.width = W*dpr; canvas.height = H*dpr; canvas.style.width = W+"px"; canvas.style.height = H+"px";
+  head.x = Math.min(head.x, W-40); head.y = Math.min(head.y, H-40);
+}
+addEventListener("resize", resize);
+resize(); reset(); paintSkin(); buildPanel();
+let last = performance.now();
+requestAnimationFrame(function frame(now){
+  const dt = Math.min(0.05, (now-last)/1000); last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>
