@@ -30,3 +30,6 @@ It builds the program with the C# compiler that ships with Windows, adds session
 It reads Claude Code's session files on your PC to show names and token counts. It sends nothing over the network.
 
 SnakeHUD is not made by or affiliated with Anthropic.
+
+## Changing it
+Open an issue and ask first. See [CONTRIBUTING.md](CONTRIBUTING.md).
