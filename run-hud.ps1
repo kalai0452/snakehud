@@ -10,5 +10,7 @@ if (-not (Test-Path -LiteralPath $exe)) {
   if (-not (Test-Path -LiteralPath $exe)) { Write-Error "Snake HUD build failed, see $here\build.log"; exit 1 }
   $ErrorActionPreference = 'Stop'
 }
-Start-Process pythonw -ArgumentList '-I', "`"$here\collector.py`"" -WindowStyle Hidden
+$settings = Join-Path $here 'hud-settings.json'
+$pet = (Test-Path -LiteralPath $settings) -and (Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json).pet
+if (-not $pet) { Start-Process pythonw -ArgumentList '-I', "`"$here\collector.py`"" -WindowStyle Hidden }
 Start-Process -FilePath $exe -WorkingDirectory $here

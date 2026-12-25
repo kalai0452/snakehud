@@ -63,6 +63,7 @@ namespace SnakeHud
         public double? X;
         public double? PanelX, PanelY;           // where the panel was dragged to, physical px; null = its usual corner
         public bool HideFromCapture;                 // false: screenshots and screen recordings show the snake
+        public bool Pet;                             // no Claude Code: just a snake
         public bool Calm = true, Sound = true;      // calm: rest in a corner until a session needs you
         public Way Way = Way.Roam;
         public int Size = Cfg.Usual, Names = Cfg.Usual;      // percent
@@ -83,6 +84,7 @@ namespace SnakeHud
             if (d.TryGetValue("hide_from_capture", out v) && v is bool) s.HideFromCapture = (bool)v;
             if (d.TryGetValue("calm", out v) && v is bool) s.Calm = (bool)v;
             if (d.TryGetValue("sound", out v) && v is bool) s.Sound = (bool)v;
+            if (d.TryGetValue("pet", out v) && v is bool) s.Pet = (bool)v;
             if (d.TryGetValue("move", out v)) s.Way = (Way)Index(Cfg.WayKeys, v, (int)s.Way, "move");
             if (d.TryGetValue("size", out v)) s.Size = Percent(v, Cfg.SizeMin, Cfg.SizeMax, "size");
             if (d.TryGetValue("names", out v)) s.Names = Percent(v, Cfg.NamesMin, Cfg.NamesMax, "names");

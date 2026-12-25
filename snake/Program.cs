@@ -169,6 +169,7 @@ namespace SnakeHud
         {
             options = o;
             settings = Settings.Load(o.SettingsPath);
+            if (settings.Pet) { settings.Calm = false; Choice.Pet = true; }        // nothing to wait for
             // "top edge" and "still" are no longer offered: a saved one becomes roaming
             if (Array.IndexOf(Cfg.PanelWays, (int)settings.Way) < 0) settings.Way = Way.Roam;
             if (o.Move != null) settings.Way = (Way)Array.IndexOf(Cfg.WayKeys, o.Move);
@@ -273,6 +274,14 @@ namespace SnakeHud
         {
             nextData = now + Cfg.DataEvery;
             if (now < errorUntil) return;
+            if (settings.Pet)
+            {
+                // nameless bands of the usual length: no collector, no files read
+                List<Band> pet = new List<Band>();
+                for (int i = 0; i < 3; i++) pet.Add(new Band("            ", State.Working, 0));
+                Show(pet);
+                return;
+            }
             bool news = false, was = stale;
             if (!File.Exists(options.Hud)) { model = null; written = DateTime.MinValue; }
             else
@@ -304,6 +313,7 @@ namespace SnakeHud
             board.MarkSeen(model);                                       // what the panel lists has been seen
             PanelContent c = PanelContent.From(model, ClockNow, all, Kind);
             c.Open = settingsOpen;
+            if (settings.Pet) c.Headline = "Just a pet";
             c.Picked = new int[] { Math.Max(0, Skins.Index(settings.Skin)), settings.Size, (int)settings.Way, settings.Names, settings.Brain, settings.Corner, 0, settings.Smooth ? 1 : 0, settings.Calm ? 1 : 0 };
             return c;
         }
@@ -565,7 +575,7 @@ namespace SnakeHud
                 for (int i = 0; i < keys.Length; i++)
                     if (!Native.RegisterHotKey(IntPtr.Zero, i, Cfg.KeyMods, (uint)keys[i]))
                         Program.Log("hotkey", new InvalidOperationException("Ctrl+Alt+Shift+" + (char)keys[i] + " is taken by another program; use the icon by the clock"));
-                tray = new Tray(options.BaseDir, delegate { return settings.Calm; }, delegate { return settings.Sound; },
+                tray = new Tray(options.BaseDir, settings.Pet, delegate { return settings.Calm; }, delegate { return settings.Sound; },
                     delegate { return Cfg.PanelWayNames[Math.Max(0, Array.IndexOf(Cfg.PanelWays, (int)settings.Way))]; },
                     delegate { if (panel == null) OpenPanel(false); }, delegate { SetCalm(!settings.Calm); }, ToggleSound);
             }

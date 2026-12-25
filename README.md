@@ -6,6 +6,13 @@ Clicks pass straight through it.
 
 **[Try it in your browser](https://kalai0452.github.io/snakehud/play.html)** &nbsp; **[Download](https://github.com/kalai0452/snakehud/archive/refs/heads/main.zip)**
 
+## Two ways to use it
+The installer asks which one:
+- **Claude watcher**: the bands are your Claude Code sessions, and the snake comes out when one needs you. Needs Python and Claude Code.
+- **Just a pet**: a snake that roams your screen and moves away from the mouse. Needs only Windows. Nothing of yours is read or changed.
+
+Run `INSTALL.cmd` again to switch.
+
 ## You need
 - Windows 10 or 11 (64-bit)
 - [Python 3](https://www.python.org/downloads/), with "Add to PATH" ticked

@@ -26,6 +26,7 @@ namespace SnakeHud
     class Choice
     {
         public const int Snake = 0, Size = 1, Move = 2, Names = 3, Brain = 4, Corner = 5, Toggle = 6, Motion = 7, Calm = 8;
+        public static bool Pet;                  // no sessions to wait for
         public int Row, Index;                   // Size and Names: -1 smaller, 0 back to usual, 1 bigger
         public RectangleF Box;                   // within the choices area
         public string Name;
@@ -46,8 +47,11 @@ namespace SnakeHud
                 Add(l, row, 0, "", 1, line);
                 Add(l, row, 1, "+  bigger", 2, line++);
             }
-            Add(l, Calm, 1, "Until needed", 0, line);
-            Add(l, Calm, 0, "Always", 1, line++);
+            if (!Pet)
+            {
+                Add(l, Calm, 1, "Until needed", 0, line);
+                Add(l, Calm, 0, "Always", 1, line++);
+            }
             for (int i = 0; i < Cfg.PanelWays.Length; i++) Add(l, Move, Cfg.PanelWays[i], Cfg.PanelWayNames[i], i, line);
             line++;
             if (corners)
@@ -322,7 +326,7 @@ namespace SnakeHud
                 GraphicsState saved = g.Save();
                 g.SetClip(new RectangleF(0, Cfg.PanelHeader, w, bottom - Cfg.PanelHeader));
                 float y = Cfg.PanelHeader - scroll;
-                if (c.Rows.Count == 0) Text(g, c.Headline == "no data" ? "! no data from the collector" : "Nothing running", title,
+                if (c.Rows.Count == 0) Text(g, c.Headline == "no data" ? "! no data from the collector" : Choice.Pet ? "Not watching anything" : "Nothing running", title,
                     c.Headline == "no data" ? Cfg.FailedInk : Cfg.PanelMuted, 16, y + 16, w - 32, false);
                 bool first = true;
                 foreach (Row r in c.Rows)
