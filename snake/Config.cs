@@ -145,6 +145,7 @@ namespace SnakeHud
         public static readonly string[] PanelWayNames = { "Roam", "Edges", "Coil" };
         public static readonly string[] PanelWayHints = { "Wanders the whole screen, dodging your pointer", "Patrols the screen edges, clear of work", "Curls up and rests in one corner" };
         public static readonly string[] CalmHints = { "Always out, moving the way picked under Move", "Rests in a corner until needed" };
+        public static readonly string[] MouseHints = { "Your mouse is left alone, unnoticed", "Moves out of your mouse's way" };
         public static readonly string[] MotionKeys = { "wavy", "smooth" }, MotionNames = { "Wavy", "Smooth" };
         public static readonly string[] MotionHints = { "Snake-like waves along the way it goes", "Glides straight, without the side wave" };
         public static readonly string[] BrainHints = { "Simple wandering and dodging, the original way", "A fruit fly's escape circuit steers it", "Snake-like wave that bows aside for you" };

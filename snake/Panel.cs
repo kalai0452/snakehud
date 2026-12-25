@@ -25,7 +25,7 @@ namespace SnakeHud
     // one of the things that can be picked at the bottom of the panel
     class Choice
     {
-        public const int Snake = 0, Size = 1, Move = 2, Names = 3, Brain = 4, Corner = 5, Toggle = 6, Motion = 7, Calm = 8;
+        public const int Snake = 0, Size = 1, Move = 2, Names = 3, Brain = 4, Corner = 5, Toggle = 6, Motion = 7, Calm = 8, Mouse = 9;
         public static bool Pet;                  // no sessions to wait for
         public int Row, Index;                   // Size and Names: -1 smaller, 0 back to usual, 1 bigger
         public RectangleF Box;                   // within the choices area
@@ -37,7 +37,9 @@ namespace SnakeHud
         {
             List<Choice> l = new List<Choice>();
             Add(l, Toggle, 0, open ? "Snake settings  \u25BE" : "Snake settings  \u25B8", 0, 0);
-            l[0].Box = new RectangleF(16, 6, Cfg.PanelWidth - 32, Cfg.PanelChoiceLine - 4);
+            l[0].Box = new RectangleF(16, 6, Cfg.PanelWidth - 162, Cfg.PanelChoiceLine - 4);
+            Add(l, Toggle, 1, "Turn snake off", 0, 0);                     // always in sight, folded or not
+            l[1].Box = new RectangleF(Cfg.PanelWidth - 136, 6, 120, Cfg.PanelChoiceLine - 4);
             if (!open) return l;
             for (int i = 0; i < Skins.All.Length; i++) Add(l, Snake, i, Skins.All[i].Name, i % 3, 1 + i / 3);
             int line = 1 + (Skins.All.Length + 2) / 3;
@@ -65,6 +67,9 @@ namespace SnakeHud
             }
             for (int i = 0; i < Cfg.MotionNames.Length; i++) Add(l, Motion, i, Cfg.MotionNames[i], i, line);
             line++;
+            Add(l, Mouse, 1, "Dodge", 0, line);
+            Add(l, Mouse, 0, "Ignore", 1, line);
+            line++;
             for (int i = 0; i < Cfg.BrainNames.Length; i++) Add(l, Brain, i, Cfg.BrainNames[i], i, line);
             return l;
         }
@@ -74,6 +79,7 @@ namespace SnakeHud
             if (c == null) return null;
             if (c.Row == Move) return Cfg.PanelWayHints[Array.IndexOf(Cfg.PanelWays, c.Index)];
             if (c.Row == Calm) return Cfg.CalmHints[c.Index];
+            if (c.Row == Mouse) return Cfg.MouseHints[c.Index];
             if (c.Row == Motion) return Cfg.MotionHints[c.Index];
             return c.Row == Brain ? Cfg.BrainHints[c.Index] : null;
         }
@@ -89,15 +95,15 @@ namespace SnakeHud
         public static float HeightOf(bool open, bool corners)
         {
             if (!open) return 10 + Cfg.PanelChoiceLine;
-            // toggle, snakes, size, names, out, move, motion, brain, hint; one more for the corners
-            return 10 + ((Skins.All.Length + 2) / 3 + 8 + (corners ? 1 : 0)) * Cfg.PanelChoiceLine;
+            // toggle, snakes, size, names, out, move, motion, mouse, brain, hint; one more for the corners
+            return 10 + ((Skins.All.Length + 2) / 3 + 9 + (corners ? 1 : 0)) * Cfg.PanelChoiceLine;
         }
     }
 
     // what the panel says; no drawing here
     class PanelContent
     {
-        public int[] Picked = { 0, Cfg.Usual, 0, Cfg.Usual, 0, 3, 0, 0, 0 };   // snake, size in percent, way, names in percent, brain, corner, -, motion, calm
+        public int[] Picked = { 0, Cfg.Usual, 0, Cfg.Usual, 0, 3, 0, 0, 0, 1 };   // snake, size in percent, way, names in percent, brain, corner, -, motion, calm
         public bool Open;                                           // the settings are unfolded
         public string Hint;                                         // about what the mouse is on
         public bool Corners { get { return Picked[Choice.Move] == (int)Way.Corner || Picked[Choice.Calm] == 1; } }
@@ -364,7 +370,7 @@ namespace SnakeHud
 
                 Fill(g, Cfg.PanelLine, 16, bottom, w - 32, 1);
                 string right = c.All ? "Ctrl+Alt+Shift+J  close" : "Ctrl+Alt+Shift+J  show all";
-                Text(g, note ?? "Ctrl+Alt+Shift+H  close", small, note != null ? Cfg.FailedInk : Cfg.PanelMuted, 16, bottom + 7, 240, false);
+                Text(g, note ?? "Ctrl+Shift+H  close", small, note != null ? Cfg.FailedInk : Cfg.PanelMuted, 16, bottom + 7, 240, false);
                 Text(g, right, small, Cfg.PanelMuted, w - 176, bottom + 7, 160, true);
             }
         }
@@ -372,11 +378,22 @@ namespace SnakeHud
         static void Choices(Graphics g, PanelContent c, Font small, float top)
         {
             Fill(g, Cfg.PanelLine, 16, top, Cfg.PanelWidth - 32, 1);
-            string[] label = { "Snake", "Size", "Move", "Names", "Brain", "Corner", "", "Motion", "Out" };
+            string[] label = { "Snake", "Size", "Move", "Names", "Brain", "Corner", "", "Motion", "Out", "Mouse" };
             using (Font bold = new Font(Cfg.PanelFont, 12.5f, FontStyle.Bold, GraphicsUnit.Pixel))
                 foreach (Choice o in c.Choices)
                 {
-                    if (o.Row == Choice.Toggle) { Text(g, o.Name, bold, Cfg.PanelText, o.Box.X, top + o.Box.Y + 4, o.Box.Width, false); continue; }
+                    if (o.Row == Choice.Toggle)
+                    {
+                        float inset = 0;
+                        if (o.Index == 1)
+                        {
+                            inset = 9;
+                            using (GraphicsPath p = Rounded(o.Box.X, top + o.Box.Y, o.Box.Width, o.Box.Height, 5))
+                            using (Pen pen = new Pen(C(Cfg.PanelMuted), 1f)) g.DrawPath(pen, p);
+                        }
+                        Text(g, o.Name, bold, Cfg.PanelText, o.Box.X + inset, top + o.Box.Y + 4, o.Box.Width - inset, false);
+                        continue;
+                    }
                     float x = o.Box.X, y = top + o.Box.Y, h = o.Box.Height;
                     if (o.Box.X < 63 && (o.Row != Choice.Snake && o.Row != Choice.Move || o.Index == 0)) Text(g, label[o.Row], small, Cfg.PanelMuted, 16, y + 4, 44, false);
                     bool steps = o.Row == Choice.Size || o.Row == Choice.Names, picked = steps ? o.Index == 0 : c.Picked[o.Row] == o.Index;

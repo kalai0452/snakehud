@@ -187,6 +187,7 @@ namespace SnakeHud
         Cursor ReadCursor(double now)
         {
             if (script != null) return script.At(now - scriptStart, snake);
+            if (!settings.Dodge) return new Cursor();             // "Ignore": it does not see the mouse
             Native.POINT p;
             bool ok = Native.GetCursorPos(out p);
             if (!ok || options.Bench > 0) return new Cursor();        // the bench ignores the real mouse
@@ -314,7 +315,7 @@ namespace SnakeHud
             PanelContent c = PanelContent.From(model, ClockNow, all, Kind);
             c.Open = settingsOpen;
             if (settings.Pet) c.Headline = "Just a pet";
-            c.Picked = new int[] { Math.Max(0, Skins.Index(settings.Skin)), settings.Size, (int)settings.Way, settings.Names, settings.Brain, settings.Corner, 0, settings.Smooth ? 1 : 0, settings.Calm ? 1 : 0 };
+            c.Picked = new int[] { Math.Max(0, Skins.Index(settings.Skin)), settings.Size, (int)settings.Way, settings.Names, settings.Brain, settings.Corner, 0, settings.Smooth ? 1 : 0, settings.Calm ? 1 : 0, settings.Dodge ? 1 : 0 };
             return c;
         }
 
@@ -371,6 +372,25 @@ namespace SnakeHud
             if (fire) latch = true;
             if ((state & 0x8000) == 0) latch = false;
             return fire;
+        }
+
+        // Ctrl+Shift+H is looked at, not claimed: the app in front keeps the key too
+        void PanelKey()
+        {
+            bool chord = (Native.GetAsyncKeyState(0x11) & 0x8000) != 0 && (Native.GetAsyncKeyState(0x10) & 0x8000) != 0;
+            if (Pressed(Native.GetAsyncKeyState(Cfg.KeyPanel), chord, ref latched[0])) Hotkey(0);
+        }
+
+        // stop.ps1 ends the snake and its collector; START.cmd or the Start menu brings them back
+        void TurnOff()
+        {
+            try
+            {
+                ProcessStartInfo p = new ProcessStartInfo("powershell", "-NoProfile -ExecutionPolicy Bypass -File \"" + Path.Combine(options.BaseDir, "stop.ps1") + "\"");
+                p.UseShellExecute = false; p.CreateNoWindow = true;
+                using (Process.Start(p)) { }
+            }
+            catch (System.ComponentModel.Win32Exception e) { Program.Log("turn off", e); panel.Note("could not stop, use STOP.cmd"); }
         }
 
         void Hotkey(int id)
@@ -492,8 +512,10 @@ namespace SnakeHud
         // a click on one of the choices at the bottom of the panel
         void Pick(Choice c)
         {
-            if (c.Row == Choice.Toggle) settingsOpen = !settingsOpen;
+            if (c.Row == Choice.Toggle && c.Index == 1) { TurnOff(); return; }
+            else if (c.Row == Choice.Toggle) settingsOpen = !settingsOpen;
             else if (c.Row == Choice.Move) Choose((Way)c.Index);
+            else if (c.Row == Choice.Mouse) { settings.Dodge = c.Index == 1; Remember("dodge", settings.Dodge); }
             else if (c.Row == Choice.Calm) SetCalm(c.Index == 1);
             else if (c.Row == Choice.Motion)
             {
@@ -572,7 +594,7 @@ namespace SnakeHud
             if (!options.Test && options.Bench <= 0)
             {
                 int[] keys = { Cfg.KeyPanel, Cfg.KeyAll, Cfg.KeyHold };
-                for (int i = 0; i < keys.Length; i++)
+                for (int i = 1; i < keys.Length; i++)
                     if (!Native.RegisterHotKey(IntPtr.Zero, i, Cfg.KeyMods, (uint)keys[i]))
                         Program.Log("hotkey", new InvalidOperationException("Ctrl+Alt+Shift+" + (char)keys[i] + " is taken by another program; use the icon by the clock"));
                 tray = new Tray(options.BaseDir, settings.Pet, delegate { return settings.Calm; }, delegate { return settings.Sound; },
@@ -624,9 +646,10 @@ namespace SnakeHud
                         OpenGates();
                         if (full != hidden) { hidden = full; window.Show(!full); nextSnake = 0; }
                     }
+                    if (!options.Test && options.Bench <= 0 && now >= nextKeys) { nextKeys = now + Cfg.KeysEvery; PanelKey(); }
                     wake = nextData;
                     if (jump != null) wake = Math.Min(wake, now + 0.2);
-                    if (options.Bench <= 0) wake = Math.Min(wake, Math.Min(nextFull, nextKeys));
+                    if (options.Bench <= 0) wake = Math.Min(wake, options.Test ? nextFull : Math.Min(nextFull, nextKeys));
                     if (options.PanelCycle > 0) wake = Math.Min(wake, nextToggle);
                     if (!hidden)
                     {

@@ -31,7 +31,7 @@ The snake rests in a corner until a session needs you, then comes out and beeps.
 
 | Keys | Does |
 |---|---|
-| Ctrl+Alt+Shift+H | Panel: your sessions, snake type, size, how it moves. Drag it anywhere |
+| Ctrl+Shift+H | Panel: your sessions, snake type, size, how it moves. Drag it anywhere |
 | Ctrl+Alt+Shift+J | Show all |
 | Ctrl+Alt+Shift+M | Change how it moves: Roam, Edges, Coil |
 
@@ -45,6 +45,8 @@ Double-click a session in the panel to jump to it:
 | Other terminals | not supported |
 
 If it cannot tell which window is right, nothing moves and the panel says why.
+
+The panel has **Mouse: Dodge or Ignore**, and **Turn snake off**. Start it again from the Start menu (search SnakeHUD) or `START.cmd`.
 
 `START.cmd` starts it, `STOP.cmd` stops it, `UNINSTALL.cmd` removes the hooks and the start-up entry. Moving or deleting the folder does not block Claude Code.
 

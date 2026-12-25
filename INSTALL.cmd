@@ -23,7 +23,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File mode.ps1 pet || (echo Could 
 :start
 powershell -NoProfile -ExecutionPolicy Bypass -File run-hud.ps1 || (echo Could not start. & pause & exit /b 1)
 echo.
-echo SnakeHUD is running. Ctrl+Alt+Shift+H opens the panel; its icon by the clock has Quit.
+echo SnakeHUD is running. Ctrl+Shift+H opens the panel; its icon by the clock has Quit.
+powershell -NoProfile -ExecutionPolicy Bypass -File autostart.ps1 menu
 set AUTO=n
 set /p AUTO=Start SnakeHUD when Windows starts? (y/N) 
 if /i "%AUTO%"=="y" powershell -NoProfile -ExecutionPolicy Bypass -File autostart.ps1 on

@@ -14,7 +14,7 @@ namespace SnakeHud
         public Tray(string baseDir, bool pet, Func<bool> calm, Func<bool> sound, Func<string> way, Action panel, Action toggleCalm, Action toggleSound)
         {
             Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Open panel  (Ctrl+Alt+Shift+H)", null, delegate { panel(); });
+            menu.Items.Add("Open panel  (Ctrl+Shift+H)", null, delegate { panel(); });
             Forms.ToolStripMenuItem calmItem = new Forms.ToolStripMenuItem("Rest until a session needs me", null, delegate { toggleCalm(); });
             Forms.ToolStripMenuItem soundItem = new Forms.ToolStripMenuItem("Sound and reminders when a session needs me", null, delegate { toggleSound(); });
             if (!pet) { menu.Items.Add(calmItem); menu.Items.Add(soundItem); }

@@ -260,7 +260,7 @@ namespace SnakeHud
             Check("sizes by name, by number, and nonsense", Cfg.Percent("small") == 67 && Cfg.Percent("medium") == 100 && Cfg.Percent(120.0) == 120 && Cfg.Percent("80") == 80 && Cfg.Percent("huge") == -1);
             foreach (bool coil in new[] { false, true })
             {
-                int[] seen = new int[9];
+                int[] seen = new int[10];
                 List<Choice> all = Choice.Layout(true, coil);
                 foreach (Choice a in all)
                 {
@@ -269,12 +269,12 @@ namespace SnakeHud
                         if ((a.Row != b.Row || a.Index != b.Index) && a.Box.IntersectsWith(b.Box)) seen[a.Row] = -99;
                     if (a.Box.Bottom > Choice.HeightOf(true, coil) - (Cfg.PanelChoiceLine - 4) || a.Box.Right > Cfg.PanelWidth) seen[a.Row] = -99;   // the hint's line stays free
                 }
-                Check("panel rows do not overlap and fit, coil=" + coil, seen[Choice.Toggle] == 1 && seen[Choice.Snake] == Skins.All.Length && seen[Choice.Size] == 3
+                Check("panel rows do not overlap and fit, coil=" + coil, seen[Choice.Toggle] == 2 && seen[Choice.Mouse] == 2 && seen[Choice.Snake] == Skins.All.Length && seen[Choice.Size] == 3
                     && seen[Choice.Names] == 3 && seen[Choice.Move] == 3 && seen[Choice.Brain] == 3 && seen[Choice.Motion] == 2 && seen[Choice.Calm] == 2 && seen[Choice.Corner] == (coil ? 4 : 0));
             }
-            Check("folded panel is only the toggle", Choice.Layout(false, true).Count == 1 && Choice.HeightOf(false, true) < 40);
-            string[] hints = new string[10];
-            Cfg.PanelWayHints.CopyTo(hints, 0); Cfg.BrainHints.CopyTo(hints, 3); Cfg.MotionHints.CopyTo(hints, 6); Cfg.CalmHints.CopyTo(hints, 8);
+            Check("folded panel is the toggle and the off button", Choice.Layout(false, true).Count == 2 && Choice.HeightOf(false, true) < 40);
+            string[] hints = new string[12];
+            Cfg.PanelWayHints.CopyTo(hints, 0); Cfg.BrainHints.CopyTo(hints, 3); Cfg.MotionHints.CopyTo(hints, 6); Cfg.CalmHints.CopyTo(hints, 8); Cfg.MouseHints.CopyTo(hints, 10);
             foreach (string hint in hints) { int words = hint.Split(' ').Length; Check("hint of 5 to 8 words: " + hint, words >= 5 && words <= 8); }
             using (TextPainter small = new TextPainter(Cfg.NamesMin), usual = new TextPainter(), big = new TextPainter(Cfg.NamesMax))
                 Check("names get wider and narrower", small.Width("Tron HUD") < usual.Width("Tron HUD") * 0.75 && big.Width("Tron HUD") > usual.Width("Tron HUD") * 1.25);

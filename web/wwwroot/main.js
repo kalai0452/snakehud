@@ -50,7 +50,7 @@ try {
   $("load").style.display = "none";
 
   // ---------- panel ----------
-  const set = { skin: 5, size: 100, names: 100, move: 0, smooth: 0, brain: 2, corner: 3, calm: 1, sound: 1 };
+  const set = { skin: 5, size: 100, names: 100, move: 0, smooth: 0, brain: 2, corner: 3, calm: 1, sound: 1, dodge: 1 };
   const skins = api.Skins_().split(";").map(s => s.split("|"));
   const states = ["Working", "Working", "Working"];
   const SETS = [
@@ -61,6 +61,7 @@ try {
     ["Sound", "sound", [[1, "On"], [0, "Off"]]],
     ["Move", "move", [[0, "Roam"], [3, "Edges"], [4, "Coil"]], { 0: "Wanders the whole screen, dodging your pointer", 3: "Patrols the screen edges, clear of work", 4: "Curls up and rests in one corner" }],
     ["Motion", "smooth", [[0, "Wavy"], [1, "Smooth"]]],
+    ["Mouse", "dodge", [[1, "Dodge"], [0, "Ignore"]], { 1: "Moves out of your mouse's way", 0: "Your mouse is left alone, unnoticed" }],
     ["Brain", "brain", [[0, "Classic"], [1, "Fly brain"], [2, "Snake CPG"]], { 0: "Simple wandering and dodging, the original way", 1: "A fruit fly's escape circuit steers it", 2: "Snake-like wave that bows aside for you" }],
     ["Corner", "corner", [[0, "Top left"], [1, "Top right"], [2, "Bottom left"], [3, "Bottom right"]]],
   ];
@@ -73,7 +74,7 @@ try {
         const b = document.createElement("button"), stepper = key === "size" || key === "names";
         b.innerHTML = label === null ? set[key] + "%" : label;
         b.setAttribute("aria-pressed", stepper ? value === 1 : set[key] === value);
-        b.onclick = () => { set[key] = key === "sound" ? value : api.Set(key, value); buildPanel(); };
+        b.onclick = () => { set[key] = key === "sound" || key === "dodge" ? value : api.Set(key, value); if (!set.dodge) api.Pointer(0, 0, false); buildPanel(); };
         if (tips){ b.onmouseenter = () => $("tip").textContent = tips[value]; b.onmouseleave = () => $("tip").textContent = ""; }
         row.appendChild(b);
       }
@@ -119,7 +120,7 @@ try {
   $("open").onclick = togglePanel;
   // one session needs you, or, pressed again, is answered
   $("need").onclick = () => { const i = states.indexOf("Needs"); if (i >= 0) put(i, "Working"); else put(0, "Needs"); };
-  const point = e => api.Pointer(e.clientX / zoom, e.clientY / zoom, e.target === canvas);
+  const point = e => api.Pointer(e.clientX / zoom, e.clientY / zoom, set.dodge === 1 && e.target === canvas);
   addEventListener("pointermove", point);
   addEventListener("pointerdown", point);
   addEventListener("pointerup", e => { if (e.pointerType === "touch") api.Pointer(0, 0, false); });
