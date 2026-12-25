@@ -25,14 +25,14 @@ namespace SnakeHud
     // one of the things that can be picked at the bottom of the panel
     class Choice
     {
-        public const int Snake = 0, Size = 1, Move = 2, Names = 3, Brain = 4, Corner = 5, Toggle = 6, Motion = 7;
+        public const int Snake = 0, Size = 1, Move = 2, Names = 3, Brain = 4, Corner = 5, Toggle = 6, Motion = 7, Calm = 8;
         public int Row, Index;                   // Size and Names: -1 smaller, 0 back to usual, 1 bigger
         public RectangleF Box;                   // within the choices area
         public string Name;
 
         // "Snake settings" alone when folded; open: the snakes three to a line, size of the snake and of its names, way of
-        // moving, the corner (only for the coil), brain, and a line that explains what the mouse is on
-        public static List<Choice> Layout(bool open, bool coil)
+        // moving, the corner (only for the coil or while resting), brain, and a line that explains what the mouse is on
+        public static List<Choice> Layout(bool open, bool corners)
         {
             List<Choice> l = new List<Choice>();
             Add(l, Toggle, 0, open ? "Snake settings  \u25BE" : "Snake settings  \u25B8", 0, 0);
@@ -46,9 +46,11 @@ namespace SnakeHud
                 Add(l, row, 0, "", 1, line);
                 Add(l, row, 1, "+  bigger", 2, line++);
             }
+            Add(l, Calm, 1, "Until needed", 0, line);
+            Add(l, Calm, 0, "Always", 1, line++);
             for (int i = 0; i < Cfg.PanelWays.Length; i++) Add(l, Move, Cfg.PanelWays[i], Cfg.PanelWayNames[i], i, line);
             line++;
-            if (coil)
+            if (corners)
             {
                 for (int i = 0; i < Cfg.CornerNames.Length; i++)
                 {
@@ -67,6 +69,7 @@ namespace SnakeHud
         {
             if (c == null) return null;
             if (c.Row == Move) return Cfg.PanelWayHints[Array.IndexOf(Cfg.PanelWays, c.Index)];
+            if (c.Row == Calm) return Cfg.CalmHints[c.Index];
             if (c.Row == Motion) return Cfg.MotionHints[c.Index];
             return c.Row == Brain ? Cfg.BrainHints[c.Index] : null;
         }
@@ -79,23 +82,23 @@ namespace SnakeHud
             l.Add(c);
         }
 
-        public static float HeightOf(bool open, bool coil)
+        public static float HeightOf(bool open, bool corners)
         {
             if (!open) return 10 + Cfg.PanelChoiceLine;
-            // toggle, snakes, size, names, move, brain, hint; one more for the corners
-            return 10 + ((Skins.All.Length + 2) / 3 + 7 + (coil ? 1 : 0)) * Cfg.PanelChoiceLine;
+            // toggle, snakes, size, names, out, move, motion, brain, hint; one more for the corners
+            return 10 + ((Skins.All.Length + 2) / 3 + 8 + (corners ? 1 : 0)) * Cfg.PanelChoiceLine;
         }
     }
 
     // what the panel says; no drawing here
     class PanelContent
     {
-        public int[] Picked = { 0, Cfg.Usual, 0, Cfg.Usual, 0, 3, 0, 0 };   // snake, size in percent, way, names in percent, brain, corner
+        public int[] Picked = { 0, Cfg.Usual, 0, Cfg.Usual, 0, 3, 0, 0, 0 };   // snake, size in percent, way, names in percent, brain, corner, -, motion, calm
         public bool Open;                                           // the settings are unfolded
         public string Hint;                                         // about what the mouse is on
-        public bool Coil { get { return Picked[Choice.Move] == (int)Way.Corner; } }
-        public List<Choice> Choices { get { return Choice.Layout(Open, Coil); } }
-        public float ChoicesHeight { get { return Choice.HeightOf(Open, Coil); } }
+        public bool Corners { get { return Picked[Choice.Move] == (int)Way.Corner || Picked[Choice.Calm] == 1; } }
+        public List<Choice> Choices { get { return Choice.Layout(Open, Corners); } }
+        public float ChoicesHeight { get { return Choice.HeightOf(Open, Corners); } }
         int anti = Cfg.PanelAnti, antiInk = Cfg.PanelAntiInk;
         public string Headline = "no data";
         public double Use5 = -1, UseWeek = -1;
@@ -365,7 +368,7 @@ namespace SnakeHud
         static void Choices(Graphics g, PanelContent c, Font small, float top)
         {
             Fill(g, Cfg.PanelLine, 16, top, Cfg.PanelWidth - 32, 1);
-            string[] label = { "Snake", "Size", "Move", "Names", "Brain", "Corner", "", "Motion" };
+            string[] label = { "Snake", "Size", "Move", "Names", "Brain", "Corner", "", "Motion", "Out" };
             using (Font bold = new Font(Cfg.PanelFont, 12.5f, FontStyle.Bold, GraphicsUnit.Pixel))
                 foreach (Choice o in c.Choices)
                 {

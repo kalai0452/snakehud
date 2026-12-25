@@ -18,7 +18,7 @@ namespace SnakeHud
 
     class Session
     {
-        public string Id, Title, Sub, Proj, Status;
+        public string Id, Title, Sub, Proj, Status, Entry;
         public double Age, Since, Fresh, Out, Ctx = -1;      // Ctx: percent full, -1 = not known
         public bool Finished, Auto;
     }
@@ -87,7 +87,7 @@ namespace SnakeHud
                     Session s = new Session();
                     s.Id = Str(d, "id"); s.Title = Str(d, "title"); s.Sub = Str(d, "sub"); s.Proj = Str(d, "proj"); s.Status = Str(d, "status");
                     s.Age = Num(d, "age", 0); s.Since = Num(d, "since", 0); s.Fresh = Num(d, "fresh", 0); s.Out = Num(d, "out", 0);
-                    s.Ctx = Num(d, "ctx_pct", -1); s.Finished = Yes(d, "finished"); s.Auto = key == "auto";
+                    s.Ctx = Num(d, "ctx_pct", -1); s.Finished = Yes(d, "finished"); s.Entry = Str(d, "entry"); s.Auto = key == "auto";
                     m.Sessions.Add(s);
                 }
             foreach (Dictionary<string, object> d in Rows(root, "anti"))
@@ -118,6 +118,31 @@ namespace SnakeHud
             if (name.Length > Cfg.NameLetters) return name.Substring(0, Cfg.NameLetters);
             for (int i = 1; i < words.Length && name.Length + 1 + words[i].Length <= Cfg.NameLetters; i++) name += " " + words[i];
             return name;
+        }
+    }
+
+    // When to make the "needs you" sound: once for every session that starts waiting, then a few reminders while it still does.
+    class Nudge
+    {
+        class Wait { public double Next; public int Left; }
+        readonly Dictionary<string, Wait> waits = new Dictionary<string, Wait>();
+
+        public bool Due(IList<string> waiting, double now)
+        {
+            bool due = false;
+            List<string> gone = new List<string>();
+            foreach (string id in waits.Keys) if (!waiting.Contains(id)) gone.Add(id);
+            foreach (string id in gone) waits.Remove(id);
+            foreach (string id in waiting)
+            {
+                Wait w;
+                if (!waits.TryGetValue(id, out w)) { w = new Wait(); w.Left = Cfg.Reminders; waits[id] = w; }
+                else if (w.Left > 0 && now >= w.Next) w.Left--;
+                else continue;
+                w.Next = now + Cfg.RemindEvery;
+                due = true;
+            }
+            return due;
         }
     }
 

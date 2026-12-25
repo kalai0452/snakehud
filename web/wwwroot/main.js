@@ -50,13 +50,15 @@ try {
   $("load").style.display = "none";
 
   // ---------- panel ----------
-  const set = { skin: 5, size: 100, names: 100, move: 0, smooth: 0, brain: 2, corner: 3 };
+  const set = { skin: 5, size: 100, names: 100, move: 0, smooth: 0, brain: 2, corner: 3, calm: 1, sound: 1 };
   const skins = api.Skins_().split(";").map(s => s.split("|"));
   const states = ["Working", "Working", "Working"];
   const SETS = [
     ["Snake", "skin", skins.map(([name, color], i) => [i, `<i class="dot" style="background:#${color}"></i>${name}`])],
     ["Size", "size", [[0, "− smaller"], [1, null], [2, "+ bigger"]]],
     ["Names", "names", [[0, "− smaller"], [1, null], [2, "+ bigger"]]],
+    ["Out", "calm", [[1, "Until needed"], [0, "Always"]], { 1: "Rests in a corner until needed", 0: "Always out, moving the way picked under Move" }],
+    ["Sound", "sound", [[1, "On"], [0, "Off"]]],
     ["Move", "move", [[0, "Roam"], [3, "Edges"], [4, "Coil"]], { 0: "Wanders the whole screen, dodging your pointer", 3: "Patrols the screen edges, clear of work", 4: "Curls up and rests in one corner" }],
     ["Motion", "smooth", [[0, "Wavy"], [1, "Smooth"]]],
     ["Brain", "brain", [[0, "Classic"], [1, "Fly brain"], [2, "Snake CPG"]], { 0: "Simple wandering and dodging, the original way", 1: "A fruit fly's escape circuit steers it", 2: "Snake-like wave that bows aside for you" }],
@@ -65,13 +67,13 @@ try {
   function buildPanel(){
     $("sets").innerHTML = "";
     for (const [title, key, options, tips] of SETS){
-      if (key === "corner" && set.move !== 4) continue;
+      if (key === "corner" && set.move !== 4 && !set.calm) continue;
       const row = document.createElement("div"); row.className = "set"; row.innerHTML = `<span>${title}</span>`;
       for (const [value, label] of options){
         const b = document.createElement("button"), stepper = key === "size" || key === "names";
         b.innerHTML = label === null ? set[key] + "%" : label;
         b.setAttribute("aria-pressed", stepper ? value === 1 : set[key] === value);
-        b.onclick = () => { const got = api.Set(key, value); set[key] = got; buildPanel(); };
+        b.onclick = () => { set[key] = key === "sound" ? value : api.Set(key, value); buildPanel(); };
         if (tips){ b.onmouseenter = () => $("tip").textContent = tips[value]; b.onmouseleave = () => $("tip").textContent = ""; }
         row.appendChild(b);
       }
@@ -79,30 +81,44 @@ try {
     }
     const waiting = states.filter(s => s === "Needs").length, working = states.filter(s => s === "Working").length;
     $("count").textContent = `${working} working, ${waiting} waiting for you`;
+    $("need").textContent = waiting ? "Answer it" : "Make a session need you";
     $("rows").innerHTML = "";
     states.forEach((st, i) => {
       const row = document.createElement("div"); row.className = "row " + st.toLowerCase();
       row.innerHTML = `<div class="bar"></div><div class="name">${SESSIONS[i]}<small>demo session, click to change</small></div><div class="state">${st === "Needs" ? "needs you" : st.toLowerCase()}</div>`;
-      row.onclick = () => { states[i] = st === "Working" ? "Needs" : st === "Needs" ? "Done" : "Working"; changed(); };
+      row.onclick = () => put(i, st === "Working" ? "Needs" : st === "Needs" ? "Done" : "Working");
       $("rows").appendChild(row);
     });
   }
+  // a browser allows sound only after a click or a key press
+  let audio = null;
+  const unlock = () => { audio = audio || new AudioContext(); audio.resume().catch(err => console.error("sound:", err)); };
+  addEventListener("pointerdown", unlock, true); addEventListener("keydown", unlock, true);
+  function beep(){
+    if (!set.sound || !audio) return;
+    const o = audio.createOscillator(), v = audio.createGain();
+    o.frequency.value = 880; v.gain.setValueAtTime(.08, audio.currentTime); v.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .35);
+    o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime + .35);
+  }
+  function put(i, state){ const fresh = state === "Needs" && states[i] !== "Needs"; states[i] = state; if (fresh) beep(); changed(); }
   function changed(){ api.Sessions(...states.map(s => api.StateNumber(s))); buildPanel(); }
   const togglePanel = () => { const p = $("panel"); p.style.display = p.style.display === "block" ? "none" : "block"; };
   buildPanel();
 
   // ---------- keys and pointer ----------
   addEventListener("keydown", e => {
-    if (e.ctrlKey && e.shiftKey && e.code === "KeyH"){ e.preventDefault(); togglePanel(); return; }
+    if (e.ctrlKey && e.altKey && e.shiftKey && e.code === "KeyH"){ e.preventDefault(); togglePanel(); return; }
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const i = ["1", "2", "3"].indexOf(e.key);
-    if (i >= 0){ states[i] = states[i] === "Needs" ? "Working" : "Needs"; changed(); }
+    if (i >= 0) put(i, states[i] === "Needs" ? "Working" : "Needs");
     else if (e.code === "KeyD"){ states.fill(states.every(s => s === "Done") ? "Working" : "Done"); changed(); }
     else if (e.code === "KeyH") togglePanel();
     else if (e.code === "KeyX") $("hint").style.opacity = $("hint").style.opacity === "0" ? 1 : 0;
     else if (e.code === "KeyF") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(err => { console.error(err); alert("Full screen failed: " + err.message); });
   });
   $("open").onclick = togglePanel;
+  // one session needs you, or, pressed again, is answered
+  $("need").onclick = () => { const i = states.indexOf("Needs"); if (i >= 0) put(i, "Working"); else put(0, "Needs"); };
   const point = e => api.Pointer(e.clientX / zoom, e.clientY / zoom, e.target === canvas);
   addEventListener("pointermove", point);
   addEventListener("pointerdown", point);
@@ -114,7 +130,6 @@ try {
     const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   });
-  if (window === top && innerWidth > 700) togglePanel();
 
   // ---------- run ----------
   const sky = () => { const s = g.createLinearGradient(0, 0, 0, canvas.height); s.addColorStop(0, "#0c0e14"); s.addColorStop(1, "#181d28"); return s; };

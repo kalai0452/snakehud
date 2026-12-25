@@ -137,7 +137,8 @@ def main(argv):
         return 1
     if remove:
         shutil.rmtree(os.path.join(STATE, "sessions"), ignore_errors=True)
-        for p in (HOOK, INSTALLED, os.path.join(STATE, "hook_errors.log")):
+        # hud.json holds session titles
+        for p in (HOOK, INSTALLED, os.path.join(STATE, "hook_errors.log"), os.path.join(HERE, "hud.json"), os.path.join(HERE, "hud.json.tmp")):
             if os.path.exists(p):
                 os.remove(p)
     else:

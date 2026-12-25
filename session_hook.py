@@ -8,7 +8,7 @@ import json, os, re, sys, time
 BASE = os.path.dirname(os.path.abspath(__file__))
 SESSIONS = os.path.join(BASE, "sessions")
 ERRLOG = os.path.join(BASE, "hook_errors.log")
-PROMPT_CHARS = 90
+PROMPT_CHARS = 40
 KEEP_SECONDS = 2 * 86400
 
 ASKING_TOOLS = ("AskUserQuestion", "ExitPlanMode")

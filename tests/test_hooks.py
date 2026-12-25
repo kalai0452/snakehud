@@ -73,9 +73,12 @@ class Install(Base):
         shutil.rmtree(new)
         self.assertEqual(self.event("UserPromptSubmit", prompt="hi"), "working")
         third = self.copy_repo("third")
+        for name in ("hud.json", "hud.json.tmp"):
+            open(os.path.join(third, name), "w").close()
         self.run_hooks(third, "remove")
         self.assertEqual(self.read(), {"model": "x", "hooks": {"Stop": [{"hooks": [OTHER]}]}})
         self.assertFalse(os.path.exists(os.path.join(self.state, "session_hook.py")))
+        self.assertEqual([n for n in os.listdir(third) if n.startswith("hud.")], [])
 
     def test_remove_covers_every_config_folder(self):
         a = self.copy_repo("a")
@@ -141,7 +144,7 @@ class States(Base):
     def test_prompt_utf8_short_and_old_files_deleted(self):
         text = "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd \u65e5\u672c\u8a9e \U0001F40D " + "x" * 300
         self.event("UserPromptSubmit", prompt=text)
-        self.assertEqual(self.session()["prompt"], text[:90])
+        self.assertEqual(self.session()["prompt"], text[:40])
         old = os.path.join(self.state, "sessions", "old.json")
         with open(old, "w") as f:
             f.write("{}")
@@ -166,6 +169,7 @@ class Collector(Base):
             d = json.load(f)
         self.assertEqual({s["id"] for s in d["sessions"]}, {"vs", "app"})
         self.assertEqual(d["anti"], [])
+        self.assertTrue(all("sub" not in s for s in d["sessions"]))
 
         sys.path.insert(0, REPO)
         import collector

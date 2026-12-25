@@ -44,7 +44,7 @@ namespace SnakeHud
         static Snake snake;
         static Skin skin;
         static int skinAt = Skins.Index("viper"), size = 100, names = 100, brain = 2, seed = 7, way = 0, corner = 3;
-        static bool smooth;
+        static bool smooth, calm = true;                // calm: rest in the corner until a session needs you, as on the desktop
         static double width = 1280, height = 720, ratio = 1, bakedR, clock;
         static Cursor cursor;
         static uint[] buffer = new uint[0];
@@ -63,6 +63,13 @@ namespace SnakeHud
             List<Band> list = new List<Band>();
             for (int i = 0; i < Names.Length; i++) list.Add(new Band(Names[i], states[i], 0.2 + 0.15 * i));
             return list;
+        }
+
+        static void Apply()
+        {
+            bool needed = Array.IndexOf(states, State.Needs) >= 0;
+            Way want = calm && !needed ? Way.Corner : (Way)way;
+            if (snake.Way != want) snake.Way = want;
         }
 
         static double SkinR { get { return ratio * (snake != null && snake.Out && !snake.GoingHome ? Math.Max(2, 1.3 * snake.Size) : 2); } }
@@ -84,9 +91,9 @@ namespace SnakeHud
                     Area();
                     UseBrain();
                     snake.Size = Cfg.SizeOf(size);
-                    snake.Way = (Way)way;
                     snake.Corner = corner;
                     snake.Smooth = smooth;
+                    Apply();
                 }
                 else { Area(); snake.SetBody(body, clock); }
                 Bake(body, text);
@@ -118,15 +125,16 @@ namespace SnakeHud
             if (key == "skin") { skinAt = value; Build(); }
             else if (key == "size") { size = Cfg.Stepped(size, value, Cfg.SizeMin, Cfg.SizeMax); snake.Size = Cfg.SizeOf(size); return size; }
             else if (key == "names") { names = Cfg.Stepped(names, value, Cfg.NamesMin, Cfg.NamesMax); Build(); return names; }
-            else if (key == "move") { way = value; snake.Way = (Way)value; }
+            else if (key == "move") { way = value; Apply(); }
+            else if (key == "calm") { calm = value == 1; Apply(); }
             else if (key == "smooth") { smooth = value == 1; snake.Smooth = smooth; }
             else if (key == "brain") { brain = value; UseBrain(); }
-            else if (key == "corner") { corner = value; way = 4; snake.Corner = value; snake.Way = Way.Still; snake.Way = Way.Corner; }
+            else if (key == "corner") { corner = value; if (!calm) way = 4; snake.Corner = value; snake.Way = Way.Still; Apply(); }
             return value;
         }
 
         [JSExport]
-        public static void Sessions(int a, int b, int c) { states[0] = (State)a; states[1] = (State)b; states[2] = (State)c; Build(); }
+        public static void Sessions(int a, int b, int c) { states[0] = (State)a; states[1] = (State)b; states[2] = (State)c; Build(); Apply(); }
 
         [JSExport]
         public static int StateNumber(string name) { return (int)Enum.Parse(typeof(State), name); }

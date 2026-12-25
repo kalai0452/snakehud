@@ -13,6 +13,7 @@ SNAKE = os.path.join(BASE, "snake", "SnakeHud.exe")
 SNAKE_MUTEX = "Local\\SnakeHud"
 PASS_EVERY, FULL_EVERY = 2.0, 60.0
 RECENT_SESSION = 86400
+PROMPT_CHARS = 40  # most of a prompt that may reach hud.json (as a title, when Claude Code has no title yet)
 STUCK_SECONDS = 3600  # "working" with a silent transcript and no status from Claude Code: give up after this
 CONFIG_DIR = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
 CLAUDE_HOME = os.environ.get("HUD_CLAUDE_HOME") or HOME  # holds .claude, .claude-x, ...: one per config folder
@@ -149,7 +150,7 @@ def parse_ts(s):
 
 
 def update_file(path):
-    st = files.setdefault(path, {"off": 0, "msgs": {}, "title": "", "first": "", "last": "", "cwd": "", "model": "", "entry": ""})
+    st = files.setdefault(path, {"off": 0, "msgs": {}, "title": "", "first": "", "cwd": "", "model": "", "entry": ""})
     try:
         size = os.path.getsize(path)
     except OSError:
@@ -189,8 +190,6 @@ def update_file(path):
                 st["cwd"] = o["cwd"]
         elif t == "ai-title" and o.get("aiTitle"):
             st["title"] = o["aiTitle"]
-        elif t == "last-prompt" and o.get("lastPrompt"):
-            st["last"] = str(o["lastPrompt"])[:140]
         elif t == "user":
             if o.get("entrypoint"):
                 st["entry"] = o["entrypoint"]
@@ -198,7 +197,7 @@ def update_file(path):
                 st["cwd"] = o["cwd"]
             c = (o.get("message") or {}).get("content")
             if not st["first"] and isinstance(c, str) and c.strip() and not c.lstrip().startswith("<") and not o.get("isMeta"):
-                st["first"] = c.strip()[:140]
+                st["first"] = " ".join(c.split())[:PROMPT_CHARS]
     return st
 
 
@@ -297,7 +296,7 @@ def build():
             continue
         if h and age > 12 * 3600:
             continue
-        st = update_file(p) if p else {"msgs": {}, "title": "", "first": "", "last": "", "cwd": "", "model": "", "entry": ""}
+        st = update_file(p) if p else {"msgs": {}, "title": "", "first": "", "cwd": "", "model": "", "entry": ""}
         fresh, out, cr, day_fresh, day_out = totals(st, midnight)
         today_fresh += day_fresh
         today_out += day_out
@@ -309,10 +308,10 @@ def build():
         proj_name = os.path.basename(cwd.rstrip("\\/")) or cwd
         hp = (h or {}).get("prompt", "")
         hp = "" if hp.startswith("<") else hp
-        title = st["title"] or hp or st["first"] or (proj_name + " session")
+        title = st["title"] or hp[:PROMPT_CHARS] or st["first"] or (proj_name + " session")
         finished = status == "idle" and (h or {}).get("event", "") in ("Stop", "Notification")
         since = max(0, int(now - changed))
-        item = {"id": sid, "title": title[:70], "sub": (st["last"] or (h or {}).get("prompt", ""))[:90], "cwd": cwd,
+        item = {"id": sid, "title": title[:70], "cwd": cwd,
                 "proj": os.path.basename(cwd.rstrip("\\/")) or cwd, "status": status, "age": int(age),
                 "model": st["model"].replace("claude-", ""), "fresh": fresh, "out": out, "cache": cr, "ctx": st.get("ctx", 0),
                 "hooked": bool(h), "auto": auto_run, "entry": entry,

@@ -11,6 +11,7 @@
   #hint{position:fixed;left:16px;bottom:14px;color:#8a93a3;user-select:none;transition:opacity .4s}
   #hint b{color:#cfd6e2;font-weight:600}
   #hint button{all:unset;cursor:pointer;color:#2ecce8;margin-left:10px}
+  #need{border:1px solid #f0b030!important;color:#f0b030!important;border-radius:6px;padding:3px 10px!important;margin-bottom:6px!important}
   #panel{position:fixed;right:12px;bottom:56px;width:390px;max-width:calc(100vw - 58px);max-height:calc(100vh - 90px);overflow:auto;background:#17130f;border:1px solid #3a342c;border-radius:12px;box-shadow:0 12px 40px #0009;padding:14px 16px 10px;user-select:none;display:none}
   #head{display:flex;justify-content:space-between;cursor:move;font-weight:600;padding-bottom:6px}
   .row{display:flex;gap:10px;padding:7px 0;border-top:1px solid #262019;align-items:center}
@@ -40,7 +41,7 @@
   <div id="tip"></div>
 </div>
 
-<div id="hint"><b>Ctrl+Shift+H</b> panel · <b>1 2 3</b> session needs you · <b>D</b> all done · <b>F</b> full screen · <b>X</b> hide this line <button id="open">Open panel</button></div>
+<div id="hint">The snake rests until a session needs you. <button id="need">Make a session need you</button><br><b>Ctrl+Alt+Shift+H</b> (or <b>H</b>) panel · <b>1 2 3</b> session needs you · <b>D</b> all done · <b>F</b> full screen · <b>X</b> hide this line <button id="open">Open panel</button></div>
 
 <script type="module" src="./main.js"></script>
 </body>

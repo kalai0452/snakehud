@@ -205,8 +205,7 @@ namespace SnakeHud
         void Choose(Way way)
         {
             settings.Way = way;
-            snake.Way = way;
-            if (settings.Calm && !options.Test) { settings.Calm = false; Remember("calm", false); }
+            snake.Way = Wanted;                       // while it rests, the new way waits until a session needs it
             nextSnake = 0;
             Remember("move", Cfg.WayKeys[(int)way]);
         }
@@ -293,6 +292,7 @@ namespace SnakeHud
             if (stale) list = now < Cfg.StaleSeconds ? new List<Band>() : Board.NoData();    // just started: the sleeping head
             else list = board.Bands(model, clockNow);
             Show(list);
+            if (!stale) Alert(now);
             if (panel != null && (news || stale != was)) FillPanel(panel.All);
         }
 
@@ -303,7 +303,7 @@ namespace SnakeHud
             board.MarkSeen(model);                                       // what the panel lists has been seen
             PanelContent c = PanelContent.From(model, ClockNow, all, Kind);
             c.Open = settingsOpen;
-            c.Picked = new int[] { Math.Max(0, Skins.Index(settings.Skin)), settings.Size, (int)settings.Way, settings.Names, settings.Brain, settings.Corner, 0, settings.Smooth ? 1 : 0 };
+            c.Picked = new int[] { Math.Max(0, Skins.Index(settings.Skin)), settings.Size, (int)settings.Way, settings.Names, settings.Brain, settings.Corner, 0, settings.Smooth ? 1 : 0, settings.Calm ? 1 : 0 };
             return c;
         }
 
@@ -334,7 +334,11 @@ namespace SnakeHud
 
         void Act(Row r)
         {
-            if (r.Session != null) Actions.FocusSession(r.Session);
+            if (r.Session != null)
+            {
+                string why = Actions.FocusSession(r.Session);
+                if (why != null) panel.Note(why);
+            }
             else if (r.Task != null && !Actions.OpenLog(r.Task, options.BaseDir)) panel.Note("no log for this task");
         }
 
@@ -368,15 +372,31 @@ namespace SnakeHud
 
         // calm: curled in its corner until a session needs you, then out in the usual way
         int needs;
+        readonly Nudge nudge = new Nudge();
+
+        Way Wanted { get { return settings.Calm && needs == 0 && !options.Test && options.Move == null ? Way.Corner : settings.Way; } }
+
+        void Alert(double now)
+        {
+            List<string> waiting = new List<string>();
+            foreach (Session s in model.Sessions) if (!s.Auto && s.Status == "attention") waiting.Add(s.Id);
+            if (nudge.Due(waiting, now) && settings.Sound && !options.Test) Native.MessageBeep(0x40);
+        }
 
         void Calm()
         {
             if (snake == null || options.Test || options.Move != null) return;
-            Way want = settings.Calm && needs == 0 ? Way.Corner : settings.Way;
+            Way want = Wanted;
             if (snake.Way != want) { snake.Way = want; nextSnake = 0; }
         }
 
-        void ToggleCalm() { settings.Calm = !settings.Calm; Remember("calm", settings.Calm); Calm(); }
+        void SetCalm(bool on)
+        {
+            settings.Calm = on;
+            Remember("calm", on);
+            Calm();
+            if (panel != null) FillPanel(panel.All);
+        }
 
         void ToggleSound() { settings.Sound = !settings.Sound; Remember("sound", settings.Sound); }
 
@@ -388,7 +408,6 @@ namespace SnakeHud
             signature = s;
             int now = 0;
             foreach (Band b in list) if (b.State == State.Needs) now++;
-            if (now > needs && settings.Sound && !options.Test) Native.MessageBeep(0x40);
             needs = now;
             Calm();
         }
@@ -453,6 +472,7 @@ namespace SnakeHud
         {
             if (c.Row == Choice.Toggle) settingsOpen = !settingsOpen;
             else if (c.Row == Choice.Move) Choose((Way)c.Index);
+            else if (c.Row == Choice.Calm) SetCalm(c.Index == 1);
             else if (c.Row == Choice.Motion)
             {
                 settings.Smooth = c.Index == 1;
@@ -469,7 +489,7 @@ namespace SnakeHud
             {
                 settings.Corner = c.Index;
                 if (snake != null) { snake.Corner = c.Index; snake.Way = Way.Still; }        // wind up again in the new corner
-                Choose(Way.Corner);
+                Choose(settings.Calm ? settings.Way : Way.Corner);          // resting: only the resting corner changes
                 Remember("corner", Cfg.CornerKeys[c.Index]);
             }
             else if (c.Row == Choice.Size)
@@ -534,7 +554,8 @@ namespace SnakeHud
                     if (!Native.RegisterHotKey(IntPtr.Zero, i, Cfg.KeyMods, (uint)keys[i]))
                         Program.Log("hotkey", new InvalidOperationException("Ctrl+Alt+Shift+" + (char)keys[i] + " is taken by another program; use the icon by the clock"));
                 tray = new Tray(options.BaseDir, delegate { return settings.Calm; }, delegate { return settings.Sound; },
-                    delegate { if (panel == null) OpenPanel(false); }, ToggleCalm, ToggleSound);
+                    delegate { return Cfg.PanelWayNames[Math.Max(0, Array.IndexOf(Cfg.PanelWays, (int)settings.Way))]; },
+                    delegate { if (panel == null) OpenPanel(false); }, delegate { SetCalm(!settings.Calm); }, ToggleSound);
             }
             Calm();
             while (!quit)

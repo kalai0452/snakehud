@@ -135,7 +135,7 @@ namespace SnakeHud
                 for (int all = 0; all < 2; all++)
                 {
                     PanelContent content = PanelContent.From(m, m.T, all == 1, kind);
-                    content.Picked = new int[] { Math.Max(0, Skins.Index(o.SkinName)), o.SizeName == null ? Cfg.Usual : Cfg.Percent(o.SizeName), 0, o.Names, 2, 3, 0, 0 };
+                    content.Picked = new int[] { Math.Max(0, Skins.Index(o.SkinName)), o.SizeName == null ? Cfg.Usual : Cfg.Percent(o.SizeName), 0, o.Names, 2, 3, 0, 0, 1 };
                     SavePanel(content, Path.Combine(o.Frames, (all == 1 ? "panel_j" : "panel_h") + tag + ".png"), scale);
                     content.Open = true;
                     content.Hint = Cfg.BrainHints[2];

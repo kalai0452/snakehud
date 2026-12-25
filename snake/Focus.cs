@@ -26,12 +26,17 @@ namespace SnakeHud
             return b.Append('\\', slashes * 2).Append('"').ToString();
         }
 
-        public static void FocusSession(Session s)
+        // null = done (or handed to the child); else why it cannot jump, for the panel
+        public static string FocusSession(Session s)
         {
+            if (s.Entry == "claude-desktop") return "can't jump to the desktop app";
+            if (s.Entry == "claude-vscode") return Focus.VsCode(s.Proj);
+            if (Focus.Windows(Cfg.TerminalClass).Count == 0) return "no Windows Terminal window";
             ProcessStartInfo p = new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location,
                 "--focus " + Quote(s.Title) + " " + Quote(s.Proj));
             p.UseShellExecute = false;
             using (Process child = Process.Start(p)) Native.AllowSetForegroundWindow(child.Id);
+            return null;
         }
 
         public static string LogPath(AntiTask a, string baseDir)
@@ -55,28 +60,65 @@ namespace SnakeHud
 
     static class Focus
     {
-        static readonly List<IntPtr> windows = new List<IntPtr>();
-
-        static bool Collect(IntPtr h, IntPtr data)
+        public static List<IntPtr> Windows(string windowClass)
         {
-            StringBuilder name = new StringBuilder(80);
-            Native.GetClassNameW(h, name, name.Capacity);
-            if (Native.IsWindowVisible(h) && name.ToString() == Cfg.TerminalClass) windows.Add(h);
-            return true;
+            List<IntPtr> found = new List<IntPtr>();
+            Native.WindowEnum each = delegate(IntPtr h, IntPtr data)
+            {
+                StringBuilder name = new StringBuilder(80);
+                Native.GetClassNameW(h, name, name.Capacity);
+                if (Native.IsWindowVisible(h) && name.ToString() == windowClass) found.Add(h);
+                return true;
+            };
+            Native.EnumWindows(each, IntPtr.Zero);
+            GC.KeepAlive(each);
+            return found;
         }
 
-        static void Front(IntPtr h)
+        // The one window titled "... - <folder> - Visual Studio Code"; -1 when none or more than one fits.
+        public static int VsCodeMatch(IList<string> titles, string proj)
+        {
+            int found = -1;
+            if (string.IsNullOrEmpty(proj)) return found;
+            for (int i = 0; i < titles.Count; i++)
+            {
+                string[] parts = titles[i].Split(new string[] { " - " }, StringSplitOptions.None);
+                int app = Array.FindIndex(parts, delegate(string p) { return p.StartsWith("Visual Studio Code", StringComparison.Ordinal); });
+                bool fits = false;
+                for (int k = app >= 2 ? 1 : 0; k < app; k++)            // the first of several parts is the open file's name
+                    fits |= string.Equals(parts[k], proj, StringComparison.OrdinalIgnoreCase) || string.Equals(parts[k], proj + " (Workspace)", StringComparison.OrdinalIgnoreCase);
+                if (!fits) continue;
+                if (found >= 0) return -1;
+                found = i;
+            }
+            return found;
+        }
+
+        public static string VsCode(string proj)
+        {
+            List<IntPtr> windows = Windows("Chrome_WidgetWin_1");
+            List<string> titles = new List<string>();
+            foreach (IntPtr h in windows)
+            {
+                StringBuilder title = new StringBuilder(512);
+                Native.GetWindowTextW(h, title, title.Capacity);
+                titles.Add(title.ToString());
+            }
+            int i = VsCodeMatch(titles, proj);
+            if (i < 0) return "can't tell which VS Code window";
+            return Front(windows[i]) ? null : "Windows blocked the jump";
+        }
+
+        static bool Front(IntPtr h)
         {
             if (Native.IsIconic(h)) Native.ShowWindow(h, 9);             // restore
-            Native.SetForegroundWindow(h);
+            return Native.SetForegroundWindow(h);
         }
 
         // the first tab whose name holds the title, else the project; else just the first terminal window
         public static int Run(string title, string proj, bool dry)
         {
-            Native.WindowEnum each = Collect;
-            Native.EnumWindows(each, IntPtr.Zero);
-            GC.KeepAlive(each);
+            List<IntPtr> windows = Windows(Cfg.TerminalClass);
             if (windows.Count == 0) { Console.WriteLine("no Windows Terminal window"); return 2; }
             List<KeyValuePair<IntPtr, AutomationElement>> tabs = new List<KeyValuePair<IntPtr, AutomationElement>>();
             PropertyCondition isTab = new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem);

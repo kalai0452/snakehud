@@ -260,7 +260,7 @@ namespace SnakeHud
             Check("sizes by name, by number, and nonsense", Cfg.Percent("small") == 67 && Cfg.Percent("medium") == 100 && Cfg.Percent(120.0) == 120 && Cfg.Percent("80") == 80 && Cfg.Percent("huge") == -1);
             foreach (bool coil in new[] { false, true })
             {
-                int[] seen = new int[8];
+                int[] seen = new int[9];
                 List<Choice> all = Choice.Layout(true, coil);
                 foreach (Choice a in all)
                 {
@@ -270,14 +270,27 @@ namespace SnakeHud
                     if (a.Box.Bottom > Choice.HeightOf(true, coil) - (Cfg.PanelChoiceLine - 4) || a.Box.Right > Cfg.PanelWidth) seen[a.Row] = -99;   // the hint's line stays free
                 }
                 Check("panel rows do not overlap and fit, coil=" + coil, seen[Choice.Toggle] == 1 && seen[Choice.Snake] == Skins.All.Length && seen[Choice.Size] == 3
-                    && seen[Choice.Names] == 3 && seen[Choice.Move] == 3 && seen[Choice.Brain] == 3 && seen[Choice.Motion] == 2 && seen[Choice.Corner] == (coil ? 4 : 0));
+                    && seen[Choice.Names] == 3 && seen[Choice.Move] == 3 && seen[Choice.Brain] == 3 && seen[Choice.Motion] == 2 && seen[Choice.Calm] == 2 && seen[Choice.Corner] == (coil ? 4 : 0));
             }
             Check("folded panel is only the toggle", Choice.Layout(false, true).Count == 1 && Choice.HeightOf(false, true) < 40);
-            string[] hints = new string[8];
-            Cfg.PanelWayHints.CopyTo(hints, 0); Cfg.BrainHints.CopyTo(hints, 3); Cfg.MotionHints.CopyTo(hints, 6);
+            string[] hints = new string[10];
+            Cfg.PanelWayHints.CopyTo(hints, 0); Cfg.BrainHints.CopyTo(hints, 3); Cfg.MotionHints.CopyTo(hints, 6); Cfg.CalmHints.CopyTo(hints, 8);
             foreach (string hint in hints) { int words = hint.Split(' ').Length; Check("hint of 5 to 8 words: " + hint, words >= 5 && words <= 8); }
             using (TextPainter small = new TextPainter(Cfg.NamesMin), usual = new TextPainter(), big = new TextPainter(Cfg.NamesMax))
                 Check("names get wider and narrower", small.Width("Tron HUD") < usual.Width("Tron HUD") * 0.75 && big.Width("Tron HUD") > usual.Width("Tron HUD") * 1.25);
+        }
+
+        static void Alerts()
+        {
+            Nudge n = new Nudge();
+            List<string> a = new List<string>(new string[] { "a" }), b = new List<string>(new string[] { "b" });
+            Check("sound when a session starts waiting, not again at once", n.Due(a, 0) && !n.Due(a, 2));
+            Check("sound when another takes its place", n.Due(b, 4));
+            double e = Cfg.RemindEvery;
+            Check("reminders are limited", !n.Due(b, 3 + e) && n.Due(b, 4 + e) && n.Due(b, 4 + 2 * e) && !n.Due(b, 4 + 9 * e));
+            string[] t = { "a.py - shop - Visual Studio Code", "shop - other - Visual Studio Code", "shop - Mozilla Firefox" };
+            Check("VS Code window by folder", Focus.VsCodeMatch(t, "shop") == 0 && Focus.VsCodeMatch(t, "gone") == -1);
+            Check("VS Code: two windows fit, no guess", Focus.VsCodeMatch(new string[] { t[0], t[0] }, "shop") == -1);
         }
 
         // move, size and skin are changed one at a time; every other key stays
@@ -338,6 +351,7 @@ namespace SnakeHud
                 Console.WriteLine(line);
             }
             SettingsFile();
+            Alerts();
             Console.WriteLine("SELFTEST passed=" + passed + " failed=" + failed);
             return failed == 0 ? 0 : 2;
         }

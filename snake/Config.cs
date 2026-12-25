@@ -58,6 +58,7 @@ namespace SnakeHud
 
         // ---- what is shown, seconds ----
         public const double DoneSeconds = 60, AntiDoneSeconds = 60, FailedSeconds = 1800;
+        public const double RemindEvery = 180; public const int Reminders = 2;   // "needs you" sound again, at most this often and this many times
         public const double StaleSeconds = 15;                  // data older than this is never shown as live
         public const double ErrorSeconds = 30, ErrorsForgotten = 600; public const int MaxErrors = 3;
         public const double CollectorRetry = 60;                // no data: try to start the collector again, at most this often
@@ -143,6 +144,7 @@ namespace SnakeHud
         public static readonly int[] PanelWays = { 0, 3, 4 };                 // roam, edge patrol, corner coil (values of Way)
         public static readonly string[] PanelWayNames = { "Roam", "Edges", "Coil" };
         public static readonly string[] PanelWayHints = { "Wanders the whole screen, dodging your pointer", "Patrols the screen edges, clear of work", "Curls up and rests in one corner" };
+        public static readonly string[] CalmHints = { "Always out, moving the way picked under Move", "Rests in a corner until needed" };
         public static readonly string[] MotionKeys = { "wavy", "smooth" }, MotionNames = { "Wavy", "Smooth" };
         public static readonly string[] MotionHints = { "Snake-like waves along the way it goes", "Glides straight, without the side wave" };
         public static readonly string[] BrainHints = { "Simple wandering and dodging, the original way", "A fruit fly's escape circuit steers it", "Snake-like wave that bows aside for you" };
