@@ -153,6 +153,16 @@ class States(Base):
         self.assertFalse(os.path.exists(old))
 
 
+class Host(unittest.TestCase):
+    def test_nearest_ancestor_wins(self):
+        sys.path.insert(0, REPO)
+        import session_hook
+        t = {1: (0, "explorer.exe"), 2: (1, "Code.exe"), 3: (2, "pwsh.exe"), 4: (3, "claude.exe"), 5: (4, "python.exe"),
+             6: (2, "WindowsTerminal.exe"), 7: (6, "python.exe"), 8: (1, "python.exe")}
+        self.assertEqual([session_hook.host_of(t, p) for p in (5, 7, 8)], ["vscode", "wt", ""])
+        self.assertIn(os.getpid(), session_hook.processes())
+
+
 class Collector(Base):
     def test_state_rules_and_hud(self):
         out = os.path.join(self.tmp, "hud.json")

@@ -314,7 +314,7 @@ def build():
         item = {"id": sid, "title": title[:70], "cwd": cwd,
                 "proj": os.path.basename(cwd.rstrip("\\/")) or cwd, "status": status, "age": int(age),
                 "model": st["model"].replace("claude-", ""), "fresh": fresh, "out": out, "cache": cr, "ctx": st.get("ctx", 0),
-                "hooked": bool(h), "auto": auto_run, "entry": entry,
+                "hooked": bool(h), "auto": auto_run, "entry": entry, "host": (h or {}).get("host", ""),
                 "ctx_pct": None, "since": since, "finished": finished}
         (auto if auto_run else sessions).append(item)
     sessions.sort(key=lambda s: (s["status"] == "idle", s["age"]))

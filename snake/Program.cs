@@ -22,7 +22,7 @@ namespace SnakeHud
     class Options
     {
         public string Hud, Frames, Scene = "all", CursorFile, FocusTitle, FocusProj, Move, SkinName, SizeName, SettingsPath;
-        public bool Dry, LiveClock, Test, Dodge, Solid, Capturable, Selftest, FullScreenCheck, Roamcheck, Vipercheck, Fly, Cpg, Cpgcheck;
+        public bool Dry, InTerminal, LiveClock, Test, Dodge, Solid, Capturable, Selftest, FullScreenCheck, Roamcheck, Vipercheck, Fly, Cpg, Cpgcheck;
         public string Ref;
         public int Names = Cfg.Usual;
         public double Bench, Show, Scale, Width, PanelCycle;
@@ -58,6 +58,7 @@ namespace SnakeHud
                 else if (a == "--live-clock") o.LiveClock = true;
                 else if (a == "--focus") { o.FocusTitle = args[++i]; o.FocusProj = args[++i]; }
                 else if (a == "--dry") o.Dry = true;
+                else if (a == "--in-terminal") o.InTerminal = true;
                 else if (a == "--move") o.Move = Known(args[++i], Cfg.WayKeys, a);
                 else if (a == "--skin") o.SkinName = args[++i];
                 else if (a == "--size") o.SizeName = InRange(args[++i], Cfg.SizeMin, Cfg.SizeMax, a);
@@ -100,7 +101,7 @@ namespace SnakeHud
             try
             {
                 options = Options.Parse(args);
-                if (options.FocusTitle != null) return Focus.Run(options.FocusTitle, options.FocusProj, options.Dry);
+                if (options.FocusTitle != null) return Focus.Run(options.FocusTitle, options.FocusProj, options.InTerminal, options.Dry);
                 if (options.Frames != null) return Frames.Run(options);
                 if (options.Selftest) return Selftest.Run(options);
                 if (options.Roamcheck) return RoamCheck.Run(options);
@@ -332,12 +333,23 @@ namespace SnakeHud
             GC.Collect();
         }
 
+        Process jump;                                                    // the --focus child, until it has answered
+
+        void JumpAnswer()
+        {
+            if (!jump.HasExited) return;
+            string why = Focus.Why(jump.ExitCode);
+            jump.Dispose();
+            jump = null;
+            if (why != null && panel != null) panel.Note(why);
+        }
+
         void Act(Row r)
         {
             if (r.Session != null)
             {
-                string why = Actions.FocusSession(r.Session);
-                if (why != null) panel.Note(why);
+                if (jump != null) jump.Dispose();
+                panel.Note(Actions.FocusSession(r.Session, out jump));
             }
             else if (r.Task != null && !Actions.OpenLog(r.Task, options.BaseDir)) panel.Note("no log for this task");
         }
@@ -588,6 +600,7 @@ namespace SnakeHud
                         }
                     }
                     if (now >= nextData) Refresh(now);
+                    if (jump != null) JumpAnswer();
                    
                     if (options.PanelCycle > 0 && now >= nextToggle)
                     {
@@ -602,6 +615,7 @@ namespace SnakeHud
                         if (full != hidden) { hidden = full; window.Show(!full); nextSnake = 0; }
                     }
                     wake = nextData;
+                    if (jump != null) wake = Math.Min(wake, now + 0.2);
                     if (options.Bench <= 0) wake = Math.Min(wake, Math.Min(nextFull, nextKeys));
                     if (options.PanelCycle > 0) wake = Math.Min(wake, nextToggle);
                     if (!hidden)

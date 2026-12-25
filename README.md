@@ -32,10 +32,12 @@ Double-click a session in the panel to jump to it:
 
 | Session in | What happens |
 |---|---|
-| Windows Terminal | its tab, matched by title or folder name; else the first terminal window |
-| VS Code (Claude extension) | the window, only if exactly one is titled with the session's folder name; the tab inside is not selected |
+| Windows Terminal | its tab, if exactly one is named with the session's title, or failing that its folder name |
+| VS Code (Claude extension or built-in terminal) | the window, only if exactly one is titled with the session's folder name; the tab or terminal inside is not selected |
 | Claude desktop app | no jump, the panel says so |
-| VS Code's built-in terminal, other terminals | not supported |
+| Other terminals | not supported |
+
+If it cannot tell which window is right, nothing moves and the panel says why.
 
 `START.cmd` starts it, `STOP.cmd` stops it, `UNINSTALL.cmd` removes the hooks and the start-up entry. Moving or deleting the folder does not block Claude Code.
 

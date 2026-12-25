@@ -1,9 +1,10 @@
 # SnakeHUD Claude Code hook: one small state file per session. Never prints, never blocks.
 # hooks.py copies this file to %LOCALAPPDATA%\SnakeHUD and it writes to sessions\ beside itself.
 # Stored: session id, folder (cwd), transcript path, entrypoint, state, event name, time, the tool being
-# waited on (name only) and the first PROMPT_CHARS characters of the last typed prompt. Files older than
+# waited on (name only), the program hosting the terminal (vscode, wt or unknown) and the first PROMPT_CHARS characters of the last typed prompt. Files older than
 # KEEP_SECONDS are deleted.
-import json, os, re, sys, time
+import ctypes, json, os, re, sys, time
+from ctypes import wintypes
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SESSIONS = os.path.join(BASE, "sessions")
@@ -14,6 +15,45 @@ KEEP_SECONDS = 2 * 86400
 ASKING_TOOLS = ("AskUserQuestion", "ExitPlanMode")
 ASKING_NOTICES = ("permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input")
 TOOL_DONE = ("PostToolUse", "PostToolUseFailure", "PostToolBatch", "ElicitationResult")
+
+
+HOSTS = {"code.exe": "vscode", "code - insiders.exe": "vscode", "windowsterminal.exe": "wt"}
+
+
+class ProcessEntry(ctypes.Structure):
+    _fields_ = [("size", wintypes.DWORD), ("usage", wintypes.DWORD), ("pid", wintypes.DWORD), ("heap", ctypes.c_size_t),
+                ("module", wintypes.DWORD), ("threads", wintypes.DWORD), ("parent", wintypes.DWORD),
+                ("priority", ctypes.c_long), ("flags", wintypes.DWORD), ("exe", ctypes.c_wchar * 260)]
+
+
+def processes():
+    """{pid: (parent pid, program name)} of every running process."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(ProcessEntry)]
+    k.CloseHandle.argtypes = [wintypes.HANDLE]
+    snap = k.CreateToolhelp32Snapshot(2, 0)                 # TH32CS_SNAPPROCESS
+    if snap == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    table, e = {}, ProcessEntry()
+    e.size = ctypes.sizeof(e)
+    more = k.Process32FirstW(snap, ctypes.byref(e))
+    while more:
+        table[e.pid] = (e.parent, e.exe)
+        more = k.Process32NextW(snap, ctypes.byref(e))
+    k.CloseHandle(snap)
+    return table
+
+
+def host_of(table, pid):
+    """The nearest ancestor that owns the terminal's window: "vscode", "wt", else "" (unknown)."""
+    seen = set()
+    while pid in table and pid not in seen:
+        seen.add(pid)
+        pid, name = table[pid]
+        if name.lower() in HOSTS:
+            return HOSTS[name.lower()]
+    return ""
 
 
 def next_state(d, cur):
@@ -83,6 +123,8 @@ def main():
     cur.update({"id": sid, "status": state[0], "wait_tool": state[1], "wait_agent": state[2], "event": ev, "t": now,
                 "cwd": d.get("cwd") or cur.get("cwd", ""), "transcript": d.get("transcript_path") or cur.get("transcript", ""),
                 "entry": os.environ.get("CLAUDE_CODE_ENTRYPOINT") or cur.get("entry", "")})
+    if ev in ("SessionStart", "UserPromptSubmit"):    # a resumed session may be in another terminal now
+        cur["host"] = host_of(processes(), os.getpid())
     if ev == "UserPromptSubmit":
         text = re.sub(r"</?pasted_content[^>]*>", " ", str(d.get("prompt") or "")).strip()
         if text and not text.startswith("<"):    # "<...": task notifications and other injected prompts

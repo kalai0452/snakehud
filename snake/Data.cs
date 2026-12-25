@@ -18,7 +18,7 @@ namespace SnakeHud
 
     class Session
     {
-        public string Id, Title, Sub, Proj, Status, Entry;
+        public string Id, Title, Sub, Proj, Status, Entry, Host;
         public double Age, Since, Fresh, Out, Ctx = -1;      // Ctx: percent full, -1 = not known
         public bool Finished, Auto;
     }
@@ -87,7 +87,7 @@ namespace SnakeHud
                     Session s = new Session();
                     s.Id = Str(d, "id"); s.Title = Str(d, "title"); s.Sub = Str(d, "sub"); s.Proj = Str(d, "proj"); s.Status = Str(d, "status");
                     s.Age = Num(d, "age", 0); s.Since = Num(d, "since", 0); s.Fresh = Num(d, "fresh", 0); s.Out = Num(d, "out", 0);
-                    s.Ctx = Num(d, "ctx_pct", -1); s.Finished = Yes(d, "finished"); s.Entry = Str(d, "entry"); s.Auto = key == "auto";
+                    s.Ctx = Num(d, "ctx_pct", -1); s.Finished = Yes(d, "finished"); s.Entry = Str(d, "entry"); s.Host = Str(d, "host"); s.Auto = key == "auto";
                     m.Sessions.Add(s);
                 }
             foreach (Dictionary<string, object> d in Rows(root, "anti"))

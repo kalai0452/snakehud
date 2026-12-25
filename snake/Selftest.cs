@@ -290,6 +290,10 @@ namespace SnakeHud
             Check("reminders are limited", !n.Due(b, 3 + e) && n.Due(b, 4 + e) && n.Due(b, 4 + 2 * e) && !n.Due(b, 4 + 9 * e));
             string[] t = { "a.py - shop - Visual Studio Code", "shop - other - Visual Studio Code", "shop - Mozilla Firefox" };
             Check("VS Code window by folder", Focus.VsCodeMatch(t, "shop") == 0 && Focus.VsCodeMatch(t, "gone") == -1);
+            string[] tabs = { "Fix the BOM", "shop", "shop server" };
+            Check("terminal tab by title", Focus.TabMatch(tabs, "fix the bom", "shop", false) == 0);
+            Check("no title match: no folder guess outside Windows Terminal", Focus.TabMatch(tabs, "Other", "server", false) == -1);
+            Check("terminal tab by folder only when one fits", Focus.TabMatch(tabs, "Other", "server", true) == 2 && Focus.TabMatch(tabs, "Other", "shop", true) == -1);
             Check("VS Code: two windows fit, no guess", Focus.VsCodeMatch(new string[] { t[0], t[0] }, "shop") == -1);
         }
 

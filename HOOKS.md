@@ -35,7 +35,7 @@ No hook fires at the moment you approve a permission: `PostToolUse` comes only w
 Decided by the entrypoint: `sdk-*`, `mcp` and `claude-code-github-action` are automation; `cli`, `claude-vscode`, `claude-desktop` and unknown values are normal sessions.
 
 ## What is stored
-Per session: id, folder, transcript path, entrypoint, state, event name, time, the name of the tool being waited on, subagent id, and the first 40 characters of the last typed prompt (removed when the session ends). No tool input, replies or notification text. Files older than 2 days are deleted when a session starts or ends; `hooks.py remove` deletes them all. `hud.json` (in the program folder) holds session titles: Claude Code's own, else up to 40 characters of a prompt. `STOP.cmd` and `hooks.py remove` delete it. Errors go to `hook_errors.log` (cleared at 100 KB).
+Per session: id, folder, transcript path, entrypoint, state, event name, time, the name of the tool being waited on, subagent id, the program hosting the terminal (`vscode`, `wt` or unknown, from the hook's parent processes), and the first 40 characters of the last typed prompt (removed when the session ends). No tool input, replies or notification text. Files older than 2 days are deleted when a session starts or ends; `hooks.py remove` deletes them all. `hud.json` (in the program folder) holds session titles: Claude Code's own, else up to 40 characters of a prompt. `STOP.cmd` and `hooks.py remove` delete it. Errors go to `hook_errors.log` (cleared at 100 KB).
 
 ## Test
 `python tests\test_hooks.py` - uses a temporary home, so your settings are not touched.
