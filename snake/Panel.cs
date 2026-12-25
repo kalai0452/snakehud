@@ -141,7 +141,7 @@ namespace SnakeHud
                 if (s.Auto) continue;
                 State? st = Board.StateOf(s, late);
                 if (st == State.Working) working++;
-                else if (st != null) waiting++;
+                else if (st == State.Needs) waiting++;
             }
             c.Headline = working + " working, " + waiting + " waiting for you";
 
@@ -356,8 +356,8 @@ namespace SnakeHud
                 bottom = foot;
 
                 Fill(g, Cfg.PanelLine, 16, bottom, w - 32, 1);
-                string right = c.All ? "Ctrl+Shift+J  close" : "Ctrl+Shift+J  show all";
-                Text(g, note ?? "Ctrl+Shift+H  close", small, note != null ? Cfg.FailedInk : Cfg.PanelMuted, 16, bottom + 7, 240, false);
+                string right = c.All ? "Ctrl+Alt+Shift+J  close" : "Ctrl+Alt+Shift+J  show all";
+                Text(g, note ?? "Ctrl+Alt+Shift+H  close", small, note != null ? Cfg.FailedInk : Cfg.PanelMuted, 16, bottom + 7, 240, false);
                 Text(g, right, small, Cfg.PanelMuted, w - 176, bottom + 7, 160, true);
             }
         }

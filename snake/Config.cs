@@ -171,7 +171,8 @@ namespace SnakeHud
         public const int PanelWorking = 0xC4593A, PanelWorkingInk = 0xEC9169, PanelDone = 0x5E8F45, PanelDoneInk = 0x9CCB7E;
         public const int PanelAnti = 0x6F9BC8, PanelAntiInk = 0x9CC0E8;
 
-        // ---- keys: Ctrl+Shift + ... ----
+        // ---- keys: Ctrl+Alt+Shift + ... (registered, so the app in front does not get them too) ----
+        public const uint KeyMods = 0x4000 | 0x0001 | 0x0002 | 0x0004;      // no repeat, Alt, Ctrl, Shift
         public const int KeyPanel = 0x48 /* H */, KeyAll = 0x4A /* J */, KeyHold = 0x4D /* M */;
 
         // ---- paths (relative to the folder above the exe, except the crash log in --test) ----

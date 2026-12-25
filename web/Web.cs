@@ -38,7 +38,7 @@ namespace SnakeHud
 
     static partial class Api
     {
-        static readonly string[] Names = { "CAD Engine", "BOM Sync", "Costing" };
+        static readonly string[] Names = { "Web app", "API tests", "Docs" };
         static readonly State[] states = { State.Working, State.Working, State.Working };
         static readonly Renderer renderer = new Renderer();
         static Snake snake;

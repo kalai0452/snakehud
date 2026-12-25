@@ -1,6 +1,6 @@
-# Starts the Snake HUD: builds it if the program is missing, starts the collector and the snake, then exits.
+# Starts SnakeHUD: builds it if the program is missing, starts the collector and the snake, then exits.
 # Both have their own single-instance lock, so running this twice does no harm. The collector restarts a snake that died.
-# The login shortcut, Ctrl+Shift+F8 (tron-toggle.ps1) and work-mode.ps1 come in through this file.
+# START.cmd, INSTALL.cmd and the Startup shortcut (autostart.ps1) come in through this file.
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $exe = Join-Path $here 'snake\SnakeHud.exe'

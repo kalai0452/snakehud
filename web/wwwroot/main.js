@@ -5,9 +5,11 @@ const $ = id => document.getElementById(id);
 const canvas = $("c"), g = canvas.getContext("2d");
 const sprite = document.createElement("canvas"), sg = sprite.getContext("2d");
 const scratch = document.createElement("canvas"), tg = scratch.getContext("2d", { willReadFrequently: true });
-const SESSIONS = ["CAD Engine", "BOM Sync", "Costing"];
+const SESSIONS = ["Web app", "API tests", "Docs"];
 const font = em => `600 ${em}px Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif`;
-let dpr = 1, box = null, image = null;
+let dpr = 1, box = null, image = null, zoom = 1;
+// a small screen gets a wider stage drawn smaller, so the snake is not cut off
+const stage = () => { zoom = Math.min(1, innerWidth / 900); return [innerWidth / zoom, innerHeight / zoom, dpr * zoom]; };
 
 const imports = {
   measure: (text, em) => { tg.font = font(em); return tg.measureText(text).width; },
@@ -43,8 +45,8 @@ try {
     canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px";
   }
   fit();
-  api.Start(fly, innerWidth, innerHeight, dpr, (Math.random() * 1e6) | 0);
-  addEventListener("resize", () => { fit(); api.Resize(innerWidth, innerHeight, dpr); });
+  api.Start(fly, ...stage(), (Math.random() * 1e6) | 0);
+  addEventListener("resize", () => { fit(); api.Resize(...stage()); });
   $("load").style.display = "none";
 
   // ---------- panel ----------
@@ -101,7 +103,7 @@ try {
     else if (e.code === "KeyF") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(err => { console.error(err); alert("Full screen failed: " + err.message); });
   });
   $("open").onclick = togglePanel;
-  const point = e => api.Pointer(e.clientX, e.clientY, e.target === canvas);
+  const point = e => api.Pointer(e.clientX / zoom, e.clientY / zoom, e.target === canvas);
   addEventListener("pointermove", point);
   addEventListener("pointerdown", point);
   addEventListener("pointerup", e => { if (e.pointerType === "touch") api.Pointer(0, 0, false); });

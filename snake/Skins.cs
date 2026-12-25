@@ -49,7 +49,7 @@ namespace SnakeHud
             new SnakeKind { Key = "albino", Name = "Albino", Pattern = Pattern.Saddles, Working = 0xE9A79F, Ink = 0x3A0F14, DarkInk = true, Accent = 0xF7DFC4,
                 Head = 0xF0D2B4, Cap = 0xE9B9A6, RingDark = 0xC8746C, RingLight = 0xFBF0D8, Snout = 0xF8E6D2,
                 EyeRim = 0xE59A8E, Eye = 0xD01F33, Pupil = 0x5E000A, HeadWidth = Slim },
-            new SnakeKind { Key = "tron", Name = "Tron", Pattern = Pattern.Edges, Working = 0x06343D, Ink = 0xF0FFFF, Accent = 0x20DCE6,
+            new SnakeKind { Key = "tron", Name = "Neon", Pattern = Pattern.Edges, Working = 0x06343D, Ink = 0xF0FFFF, Accent = 0x20DCE6,
                 Head = 0x062229, Cap = 0x041A20, RingDark = 0x031216, RingLight = 0x17BFCB, Snout = 0x1D6B74,
                 EyeRim = 0x020A0C, Eye = 0x3CF2FA, Pupil = 0x021416, HeadWidth = Slim },
             new SnakeKind { Key = "viper", OneColour = true, Name = "Blue viper", Pattern = Pattern.Viper, Working = 0x14A6C6, Ink = 0xFFFFFF, Accent = 0xC4ECF3,

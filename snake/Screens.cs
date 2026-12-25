@@ -62,12 +62,13 @@ namespace SnakeHud
     {
         public double? X;
         public double? PanelX, PanelY;           // where the panel was dragged to, physical px; null = its usual corner
-        public bool HideFromCapture = true;
+        public bool HideFromCapture;                 // false: screenshots and screen recordings show the snake
+        public bool Calm = true, Sound = true;      // calm: rest in a corner until a session needs you
         public Way Way = Way.Roam;
         public int Size = Cfg.Usual, Names = Cfg.Usual;      // percent
         public bool Smooth;
-        public int Brain, Corner = 3;            // index into Cfg.BrainKeys, Cfg.CornerKeys
-        public string Skin;                     // as written in the file; null = not set
+        public int Brain = 2, Corner = 3;            // index into Cfg.BrainKeys, Cfg.CornerKeys
+        public string Skin = "viper";            // as written in the file
 
         public static Settings Load(string path)
         {
@@ -80,6 +81,8 @@ namespace SnakeHud
             if (d.TryGetValue("panel_x", out v) && v is double) s.PanelX = (double)v;
             if (d.TryGetValue("panel_y", out v) && v is double) s.PanelY = (double)v;
             if (d.TryGetValue("hide_from_capture", out v) && v is bool) s.HideFromCapture = (bool)v;
+            if (d.TryGetValue("calm", out v) && v is bool) s.Calm = (bool)v;
+            if (d.TryGetValue("sound", out v) && v is bool) s.Sound = (bool)v;
             if (d.TryGetValue("move", out v)) s.Way = (Way)Index(Cfg.WayKeys, v, (int)s.Way, "move");
             if (d.TryGetValue("size", out v)) s.Size = Percent(v, Cfg.SizeMin, Cfg.SizeMax, "size");
             if (d.TryGetValue("names", out v)) s.Names = Percent(v, Cfg.NamesMin, Cfg.NamesMax, "names");

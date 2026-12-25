@@ -13,21 +13,30 @@ Clicks pass straight through it.
 
 ## Install
 1. Download the ZIP and unzip it somewhere you will keep it.
-2. Double-click `INSTALL.cmd`. Windows may warn about a downloaded file; read the file first if you like, it is a few lines.
+2. Double-click `INSTALL.cmd`. Windows may warn about a downloaded file; it is a few lines, read it first if you like.
 
-It builds the program with the C# compiler that ships with Windows, adds session hooks to `~/.claude/settings.json` (your old file is backed up beside it), and starts the snake.
+It builds the program with the C# compiler that ships with Windows, adds session hooks to your Claude Code settings (your old file is backed up beside it; `CLAUDE_CONFIG_DIR` is honoured), starts the snake, and asks whether to start it with Windows. After downloading a newer version, run `INSTALL.cmd` again.
 
 ## Use
+The snake rests in a corner until a session needs you, then comes out and beeps. The icon by the clock switches this and the sound off, sets start with Windows, and quits.
+
 | Keys | Does |
 |---|---|
-| Ctrl+Shift+H | Panel: your sessions, snake type, size, how it moves. Drag it anywhere |
-| Ctrl+Shift+J | Show all |
-| Ctrl+Shift+M | Change how it moves: Roam, Edges, Coil |
+| Ctrl+Alt+Shift+H | Panel: your sessions, snake type, size, how it moves. Drag it anywhere |
+| Ctrl+Alt+Shift+J | Show all |
+| Ctrl+Alt+Shift+M | Change how it moves: Roam, Edges, Coil |
 
-`START.cmd` starts it again after a restart, `STOP.cmd` stops it, `UNINSTALL.cmd` removes the hooks.
+Double-click a session in the panel to jump to its tab (Windows Terminal only).
+
+`START.cmd` starts it, `STOP.cmd` stops it, `UNINSTALL.cmd` removes the hooks and the start-up entry. Moving or deleting the folder does not block Claude Code.
 
 ## Privacy
-It reads Claude Code's session files on your PC to show names and token counts. It sends nothing over the network.
+- It sends nothing over the network.
+- It reads Claude Code's session files on your PC to show titles and token counts.
+- For each session it saves, in `%LOCALAPPDATA%\SnakeHUD`: the folder, the transcript file's path, where it runs, its state, the name of a tool waiting for permission, and **the first 90 characters of your last prompt**. These files are deleted after 2 days.
+- The snake shows up in screenshots and screen sharing, with your session titles on it. Set `"hide_from_capture": true` in `hud-settings.json` to hide it.
+
+How the hooks work and how to maintain them: [HOOKS.md](HOOKS.md).
 
 SnakeHUD is not made by or affiliated with Anthropic.
 

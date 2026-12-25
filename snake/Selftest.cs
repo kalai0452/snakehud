@@ -170,7 +170,7 @@ namespace SnakeHud
             m.Tasks.Add(A("9", "keepalive", "running", 1, ""));
             m.Tasks.Add(A("10", "old done", "done", 900, ""));
             PanelContent h = PanelContent.From(m, 1000, false), j = PanelContent.From(m, 1000, true);
-            Check("panel headline", h.Headline == "1 working, 1 waiting for you");
+            Check("panel headline", h.Headline == "1 working, 0 waiting for you");
             Check("panel H: working, finished, their tasks, failed, keepalive", h.Rows.Count == 5 && h.Rows[1].Nested && h.Rows[0].Right == "working 6 min");
             Check("panel J: also idle sessions and finished tasks", j.Rows.Count == 7);
             Check("panel: old data is no data", PanelContent.From(m, 1000 + Cfg.StaleSeconds + 1, false).Headline == "no data");

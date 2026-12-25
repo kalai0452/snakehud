@@ -206,6 +206,7 @@ namespace SnakeHud
         {
             settings.Way = way;
             snake.Way = way;
+            if (settings.Calm && !options.Test) { settings.Calm = false; Remember("calm", false); }
             nextSnake = 0;
             Remember("move", Cfg.WayKeys[(int)way]);
         }
@@ -346,26 +347,38 @@ namespace SnakeHud
             return fire;
         }
 
-        void Keys()
+        void Hotkey(int id)
         {
-            bool chord = (Native.GetAsyncKeyState(0x11) & 0x8000) != 0 && (Native.GetAsyncKeyState(0x10) & 0x8000) != 0;
-            // the letters are read every time, which clears their "pressed since last look" bit
-            if (Pressed(Native.GetAsyncKeyState(Cfg.KeyPanel), chord, ref latched[0]))
+            if (id == 0)
             {
                 if (panel != null) ClosePanel(); else OpenPanel(false);
             }
-            if (Pressed(Native.GetAsyncKeyState(Cfg.KeyAll), chord, ref latched[1]))
+            else if (id == 1)
             {
                 if (panel == null) OpenPanel(true);
                 else if (!panel.All) FillPanel(true);
                 else ClosePanel();
             }
-            if (Pressed(Native.GetAsyncKeyState(Cfg.KeyHold), chord, ref latched[2]))
+            else
             {
                 Choose((Way)Cfg.PanelWays[(Array.IndexOf(Cfg.PanelWays, (int)settings.Way) + 1) % Cfg.PanelWays.Length]);
                 if (panel != null) FillPanel(panel.All);
             }
         }
+
+        // calm: curled in its corner until a session needs you, then out in the usual way
+        int needs;
+
+        void Calm()
+        {
+            if (snake == null || options.Test || options.Move != null) return;
+            Way want = settings.Calm && needs == 0 ? Way.Corner : settings.Way;
+            if (snake.Way != want) { snake.Way = want; nextSnake = 0; }
+        }
+
+        void ToggleCalm() { settings.Calm = !settings.Calm; Remember("calm", settings.Calm); Calm(); }
+
+        void ToggleSound() { settings.Sound = !settings.Sound; Remember("sound", settings.Sound); }
 
         void Show(List<Band> list)
         {
@@ -373,6 +386,11 @@ namespace SnakeHud
             if (s == signature) return;
             Build(list);
             signature = s;
+            int now = 0;
+            foreach (Band b in list) if (b.State == State.Needs) now++;
+            if (now > needs && settings.Sound && !options.Test) Native.MessageBeep(0x40);
+            needs = now;
+            Calm();
         }
 
         // the collector has its own single-instance lock, so starting a second one does no harm
@@ -508,11 +526,23 @@ namespace SnakeHud
             bool hidden = false;
             Native.MSG msg = new Native.MSG();
             bool quit = false;
+            Tray tray = null;
+            if (!options.Test && options.Bench <= 0)
+            {
+                int[] keys = { Cfg.KeyPanel, Cfg.KeyAll, Cfg.KeyHold };
+                for (int i = 0; i < keys.Length; i++)
+                    if (!Native.RegisterHotKey(IntPtr.Zero, i, Cfg.KeyMods, (uint)keys[i]))
+                        Program.Log("hotkey", new InvalidOperationException("Ctrl+Alt+Shift+" + (char)keys[i] + " is taken by another program; use the icon by the clock"));
+                tray = new Tray(options.BaseDir, delegate { return settings.Calm; }, delegate { return settings.Sound; },
+                    delegate { if (panel == null) OpenPanel(false); }, ToggleCalm, ToggleSound);
+            }
+            Calm();
             while (!quit)
             {
                 while (Native.PeekMessageW(out msg, IntPtr.Zero, 0, 0, 1))
                 {
                     if (msg.Message == Native.WM_QUIT) quit = true;
+                    if (msg.Message == Native.WM_HOTKEY) Hotkey((int)msg.W.ToInt64());
                     Native.TranslateMessage(ref msg);
                     Native.DispatchMessageW(ref msg);
                 }
@@ -537,7 +567,7 @@ namespace SnakeHud
                         }
                     }
                     if (now >= nextData) Refresh(now);
-                    if (options.Bench <= 0 && now >= nextKeys) { nextKeys = now + Cfg.KeysEvery; Keys(); }
+                   
                     if (options.PanelCycle > 0 && now >= nextToggle)
                     {
                         nextToggle = now + options.PanelCycle;

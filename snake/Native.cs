@@ -12,7 +12,7 @@ namespace SnakeHud
         public const int SW_SHOWNOACTIVATE = 4, SW_HIDE = 0;
         public const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-        public const uint WM_DESTROY = 2, WM_CLOSE = 0x10, WM_QUIT = 0x12, WM_DISPLAYCHANGE = 0x7E, WM_DPICHANGED = 0x2E0, WM_SETTINGCHANGE = 0x1A;
+        public const uint WM_HOTKEY = 0x312, WM_DESTROY = 2, WM_CLOSE = 0x10, WM_QUIT = 0x12, WM_DISPLAYCHANGE = 0x7E, WM_DPICHANGED = 0x2E0, WM_SETTINGCHANGE = 0x1A;
         public const uint WDA_EXCLUDEFROMCAPTURE = 0x11;
 
         public delegate IntPtr WndProc(IntPtr h, uint msg, IntPtr w, IntPtr l);
@@ -70,6 +70,8 @@ namespace SnakeHud
         [DllImport("user32.dll")] public static extern IntPtr LoadCursorW(IntPtr instance, IntPtr id);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int what, out int value, int size);
         [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] public static extern bool MessageBeep(uint type);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
         [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
