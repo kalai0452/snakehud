@@ -7,11 +7,11 @@
 <title>SnakeHUD: play with the snake</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0f121a;color:#e8e4da;font:13px Bahnschrift,"Segoe UI",system-ui,sans-serif}
-  canvas{display:block}
+  canvas{display:block;touch-action:none}
   #hint{position:fixed;left:16px;bottom:14px;color:#8a93a3;user-select:none;transition:opacity .4s}
   #hint b{color:#cfd6e2;font-weight:600}
   #hint button{all:unset;cursor:pointer;color:#2ecce8;margin-left:10px}
-  #panel{position:fixed;right:24px;bottom:56px;width:390px;background:#17130f;border:1px solid #3a342c;border-radius:12px;box-shadow:0 12px 40px #0009;padding:14px 16px 10px;user-select:none;display:none}
+  #panel{position:fixed;right:12px;bottom:56px;width:390px;max-width:calc(100vw - 58px);max-height:calc(100vh - 90px);overflow:auto;background:#17130f;border:1px solid #3a342c;border-radius:12px;box-shadow:0 12px 40px #0009;padding:14px 16px 10px;user-select:none;display:none}
   #head{display:flex;justify-content:space-between;cursor:move;font-weight:600;padding-bottom:6px}
   .row{display:flex;gap:10px;padding:7px 0;border-top:1px solid #262019;align-items:center}
   .bar{width:3px;height:28px;border-radius:2px;background:#c4593a}
@@ -433,6 +433,9 @@ addEventListener("pointermove", e => {
     goal = away; boltUntil = now + 900; goalUntil = now + 2500;
   }
 });
+// a finger counts as the pointer: it leaves when lifted
+canvas.addEventListener("pointerdown", e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.at = performance.now(); });
+addEventListener("pointerup", e => { if (e.pointerType === "touch") mouse.x = mouse.y = -1e4; });
 addEventListener("pointerout", e => { if (!e.relatedTarget) mouse.x = mouse.y = -1e4; });
 $("head").addEventListener("pointerdown", e => {
   const p = $("panel"), r = p.getBoundingClientRect(), ox = e.clientX-r.left, oy = e.clientY-r.top;
@@ -449,6 +452,7 @@ function resize(){
 }
 addEventListener("resize", resize);
 resize(); reset(); paintSkin(); buildPanel();
+if (window === top && innerWidth > 700) togglePanel();   // opened by its own link: show the settings at once
 let last = performance.now();
 requestAnimationFrame(function frame(now){
   const dt = Math.min(0.05, (now-last)/1000); last = now;
