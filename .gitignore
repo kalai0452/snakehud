@@ -10,3 +10,6 @@ model-cache.json
 *.err
 *.exe
 snake/out/
+web/bin/
+web/obj/
+web/out/

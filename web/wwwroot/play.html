@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>SnakeHUD: play with the snake</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0f121a;color:#e8e4da;font:13px Bahnschrift,"Segoe UI",system-ui,sans-serif}
+  #c{display:block;touch-action:none}
+  #hint{position:fixed;left:16px;bottom:14px;color:#8a93a3;user-select:none;transition:opacity .4s}
+  #hint b{color:#cfd6e2;font-weight:600}
+  #hint button{all:unset;cursor:pointer;color:#2ecce8;margin-left:10px}
+  #panel{position:fixed;right:12px;bottom:56px;width:390px;max-width:calc(100vw - 58px);max-height:calc(100vh - 90px);overflow:auto;background:#17130f;border:1px solid #3a342c;border-radius:12px;box-shadow:0 12px 40px #0009;padding:14px 16px 10px;user-select:none;display:none}
+  #head{display:flex;justify-content:space-between;cursor:move;font-weight:600;padding-bottom:6px}
+  .row{display:flex;gap:10px;padding:7px 0;border-top:1px solid #262019;align-items:center}
+  .bar{width:3px;height:28px;border-radius:2px;background:#c4593a}
+  .row .name{flex:1;font-weight:600}.row .name small{display:block;font-weight:400;color:#8b8376}
+  .row .state{color:#ec9169;cursor:pointer}
+  .row.needs .bar{background:#f0b030}.row.needs .state{color:#f0b030}
+  .row.done .bar{background:#5e8f45}.row.done .state{color:#9ccb7e}
+  .set{display:flex;flex-wrap:wrap;gap:6px;padding:5px 0;align-items:center;border-top:1px solid #262019}
+  .set>span{width:52px;color:#8b8376}
+  .set button{all:unset;cursor:pointer;padding:3px 9px;border-radius:5px;border:1px solid transparent}
+  .set button:hover{background:#2a241d}
+  .set button[aria-pressed=true]{border-color:#e8e4da}
+  .set button:focus-visible{outline:2px solid #2ecce8}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  #tip{color:#8b8376;min-height:17px;padding-top:4px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load" style="position:fixed;inset:0;display:grid;place-items:center;color:#8a93a3;pointer-events:none">Loading the snake…</div>
+
+<div id="panel" role="dialog" aria-label="Snake panel">
+  <div id="head"><span id="count"></span><span style="color:#8b8376">drag me</span></div>
+  <div id="rows"></div>
+  <div id="sets"></div>
+  <div id="tip"></div>
+</div>
+
+<div id="hint"><b>Ctrl+Shift+H</b> panel · <b>1 2 3</b> session needs you · <b>D</b> all done · <b>F</b> full screen · <b>X</b> hide this line <button id="open">Open panel</button></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

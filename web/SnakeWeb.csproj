@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <WarningLevel>0</WarningLevel>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- no local folder names inside the published files -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/web</PathMap>
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the desktop snake's own files, compiled unchanged -->
+    <Compile Include="../snake/Track.cs;../snake/Body.cs;../snake/Snake.cs;../snake/Roam.cs;../snake/Natural.cs;../snake/CpgMove.cs;../snake/Cpg.cs;../snake/Brain.cs;../snake/FlyMouse.cs;../snake/Rhythm.cs;../snake/Skin.cs;../snake/ViperSkin.cs;../snake/Skins.cs;../snake/Render.cs;../snake/Tags.cs;../snake/Config.cs;../snake/Data.cs;../snake/Cross.cs;../snake/Json.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

@@ -33,3 +33,6 @@ SnakeHUD is not made by or affiliated with Anthropic.
 
 ## Changing it
 Open an issue and ask first. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## The browser copy
+`web/` compiles the same `snake/*.cs` files to WebAssembly. Build with the .NET 10 SDK: `dotnet publish -c Release -o out` inside `web/`, then copy `out/wwwroot` into `docs/`.
